@@ -1,0 +1,13 @@
+{
+  "name": "noetix-grc",
+  "version": "0.1.0",
+  "description": "Noetix GRC plugin and MCP server for Claude Code",
+  "type": "module",
+  "private": true,
+  "bin": { "noetix-grc-mcp": "server/index.mjs" },
+  "scripts": {
+    "start": "node server/index.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": { "node": ">=18" }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "noetix",
+  "description": "Noetix GRC plugins for Claude Code: security governance, risk and compliance tooling.",
+  "owner": {
+    "name": "Noetix GRC"
+  },
+  "plugins": [
+    {
+      "name": "noetix-grc",
+      "source": "./noetix-grc",
+      "description": "GRC and vCISO toolkit for Claude Code: risk register, framework gap assessments, vendor risk, policies and board reporting."
+    }
+  ]
+}
