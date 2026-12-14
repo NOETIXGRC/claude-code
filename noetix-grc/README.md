@@ -26,6 +26,8 @@ Or point Claude Code at a local checkout: `/plugin marketplace add ./path/to/cla
 | Agent | `vciso` | Strategy, prioritisation and exec communication |
 | Agent | `grc-auditor` | Independent control testing against real evidence |
 | Skills | risk-assessment, gap-assessment, policy-writer, vendor-risk, board-reporting | Method and good practice that Claude loads automatically |
+| Command | `/grc-ui` | Start the local web dashboard |
+| Web UI | `npm run ui` | Dashboard, risk register, controls, vendors, board report |
 | MCP server | `noetix-grc` | 12 tools; the register and framework engine (below) |
 
 ### Frameworks
@@ -47,6 +49,22 @@ Every control is tagged with shared domains (access, incident, supplier and so o
 - **Risk scoring**: a 5×5 likelihood × impact matrix. Critical is ≥20, high 12–19, medium 5–11 and low ≤4. Inherent and residual scores are both tracked.
 - **Coverage**: implemented counts 1, partial 0.5 and not started 0. N/A controls are excluded.
 - **Vendor tiers**: criticality (1–3) plus data access (none, internal, confidential, restricted) gives tier 1, 2 or 3.
+
+## Web UI
+
+```bash
+cd noetix-grc && npm run ui      # http://localhost:4317  (NOETIX_GRC_PORT to change)
+```
+
+A local dashboard over the same register the MCP tools use, so changes made in Claude Code and in the browser stay in sync. It has five views:
+
+- **Dashboard**: KPIs, a 5×5 risk heatmap, top risks and coverage per framework
+- **Risk register**: add risks with a live score preview, and edit likelihood, impact, treatment and status inline
+- **Controls**: pick a framework, filter by domain or search, and set status, owner and evidence per control
+- **Vendors**: add vendors, which are tiered automatically
+- **Board report**: the markdown report, ready to copy or download
+
+The UI is zero-dependency vanilla JS with light and dark mode. It binds to `127.0.0.1` only, rejects requests whose Host header isn't localhost (DNS rebinding), accepts only `application/json` writes (blocking cross-site form posts), caps request bodies at 64 KB and sends a strict CSP.
 
 ## Data and security
 

@@ -7,6 +7,7 @@
   "bin": { "noetix-grc-mcp": "server/index.mjs" },
   "scripts": {
     "start": "node server/index.mjs",
+    "ui": "node ui/server.mjs",
     "test": "node --test test/*.test.mjs"
   },
   "engines": { "node": ">=18" }
