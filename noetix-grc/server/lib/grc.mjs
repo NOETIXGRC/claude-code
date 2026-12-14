@@ -3,6 +3,8 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { DOMAINS, FRAMEWORKS } from '../data/frameworks.mjs'
 import { MODULES } from '../data/modules.mjs'
+import { parseMarkdown, wordCount } from './markdown.mjs'
+import { OfficeError, markdownToDocx, parseOfficeFile, sheetToMarkdown } from './office.mjs'
 
 export const CONTROL_STATUSES = ['not_started', 'partial', 'implemented', 'not_applicable']
 export const RISK_STATUSES = ['open', 'in_treatment', 'accepted', 'closed']
@@ -12,6 +14,10 @@ const MAX_STRING = 300
 const MAX_TEXT = 5000
 const MAX_LIST = 50
 const MAX_ACTIVITY = 500
+const MAX_DOC = 400_000
+const MAX_VERSIONS = 30 // kept per policy
+const MAX_IMPORTS = 30
+const MAX_FRAMEWORK_CONTROLS = 3000
 
 export class GrcError extends Error {}
 
@@ -21,9 +27,13 @@ function fail(message) {
 
 // ---------- Frameworks ----------
 
+// Custom frameworks live in the register; the store refreshes this view on every load.
+let CUSTOM = {}
+const allFrameworks = () => ({ ...FRAMEWORKS, ...CUSTOM })
+
 export function getFramework(key) {
-  const fw = FRAMEWORKS[key]
-  if (!fw) fail(`Unknown framework "${key}". Use one of: ${Object.keys(FRAMEWORKS).join(', ')}`)
+  const fw = Object.hasOwn(FRAMEWORKS, key) ? FRAMEWORKS[key] : Object.hasOwn(CUSTOM, key) ? CUSTOM[key] : null
+  if (!fw) fail(`Unknown framework "${key}". Use one of: ${Object.keys(allFrameworks()).join(', ')}`)
   return fw
 }
 
@@ -36,11 +46,12 @@ export function findControl(frameworkKey, controlId) {
 }
 
 export function listFrameworks() {
-  return Object.entries(FRAMEWORKS).map(([key, fw]) => ({
+  return Object.entries(allFrameworks()).map(([key, fw]) => ({
     key,
     name: fw.name,
     level: fw.level,
     controls: fw.controls.length,
+    ...(fw.custom && { custom: true, source: fw.source ?? '', description: fw.description ?? '' }),
   }))
 }
 
@@ -51,14 +62,14 @@ export function searchControls({ framework, domain, search } = {}) {
   return fw.controls.filter(
     x =>
       (!domain || x.domains.includes(domain)) &&
-      (!q || x.id.toLowerCase().includes(q) || x.title.toLowerCase().includes(q)),
+      (!q || x.id.toLowerCase().includes(q) || x.title.toLowerCase().includes(q) || (x.description ?? '').toLowerCase().includes(q)),
   )
 }
 
 // Related controls in other frameworks, ranked by number of shared domains.
 export function crosswalk(frameworkKey, controlId, targets) {
   const source = findControl(frameworkKey, controlId)
-  const targetKeys = targets?.length ? targets : Object.keys(FRAMEWORKS).filter(k => k !== frameworkKey)
+  const targetKeys = targets?.length ? targets : Object.keys(allFrameworks()).filter(k => k !== frameworkKey)
   const result = {}
   for (const key of targetKeys) {
     result[key] = getFramework(key)
@@ -152,6 +163,8 @@ function coerceField(key, spec, value, data) {
       return asString(MAX_STRING)
     case 'text':
       return asString(MAX_TEXT)
+    case 'markdown':
+      return asString(MAX_DOC)
     case 'enum':
       if (!spec.values.includes(value)) fail(`${key} must be one of: ${spec.values.join(', ')}`)
       return value
@@ -192,8 +205,28 @@ const DERIVE = {
     const note = coerceField('note', MODULES.incidents.updateOnly.note, input.note)
     if (note) rec.timeline.push({ at, note })
   },
-  policies: rec => {
-    if (rec.approved_on && !rec.review_due) rec.review_due = addDays(rec.approved_on, 365)
+  policies: (rec, prev, input, data) => {
+    const reapproved = prev && rec.approved_on && prev.approved_on !== rec.approved_on && !Object.hasOwn(input, 'review_due')
+    if (rec.approved_on && (!rec.review_due || reapproved)) rec.review_due = addDays(rec.approved_on, 365)
+    rec.words = wordCount(rec.body)
+    if ((rec.body ?? '') !== (prev?.body ?? '') || (prev && rec.version !== prev.version && rec.body)) {
+      const note = coerceField('change_note', MODULES.policies.updateOnly.change_note, input.change_note) ?? (prev ? 'Edited' : 'Created')
+      data.policy_versions.push({
+        id: `PV-${randomUUID().slice(0, 8)}`,
+        policy_id: rec.id,
+        version: rec.version,
+        title: rec.title,
+        body: rec.body ?? '',
+        words: rec.words,
+        note,
+        saved_at: new Date().toISOString(),
+      })
+      const mine = data.policy_versions.filter(v => v.policy_id === rec.id)
+      if (mine.length > MAX_VERSIONS) {
+        const drop = new Set(mine.slice(0, mine.length - MAX_VERSIONS).map(v => v.id))
+        data.policy_versions = data.policy_versions.filter(v => !drop.has(v.id))
+      }
+    }
   },
 }
 
@@ -221,6 +254,9 @@ const emptyRegister = () => ({
   controls: {},
   ...Object.fromEntries(Object.keys(MODULES).map(k => [k, []])),
   activity: [],
+  policy_versions: [],
+  imports: [],
+  custom_frameworks: {},
 })
 
 export class GrcStore {
@@ -230,9 +266,15 @@ export class GrcStore {
 
   load() {
     try {
-      return { ...emptyRegister(), ...JSON.parse(readFileSync(this.file, 'utf8')) }
+      const data = { ...emptyRegister(), ...JSON.parse(readFileSync(this.file, 'utf8')) }
+      CUSTOM = data.custom_frameworks
+      return data
     } catch (err) {
-      if (err.code === 'ENOENT') return emptyRegister()
+      if (err.code === 'ENOENT') {
+        const data = emptyRegister()
+        CUSTOM = data.custom_frameworks
+        return data
+      }
       throw err
     }
   }
@@ -310,6 +352,7 @@ export class GrcStore {
   // ----- Controls -----
 
   setControlStatus({ framework, control_id, status, owner, evidence, notes }) {
+    this.load() // refresh custom frameworks: another process may have changed them
     const ctl = findControl(framework, control_id)
     if (!CONTROL_STATUSES.includes(status)) fail(`status must be one of: ${CONTROL_STATUSES.join(', ')}`)
     return this.update(d => {
@@ -330,6 +373,7 @@ export class GrcStore {
   }
 
   controlsWithStatus(framework) {
+    this.load() // refresh custom frameworks: another process may have changed them
     const state = this.load().controls[framework] ?? {}
     return getFramework(framework).controls.map(x => ({
       ...x,
@@ -342,6 +386,7 @@ export class GrcStore {
   }
 
   gapAssessment(framework) {
+    this.load() // refresh custom frameworks: another process may have changed them
     const fw = getFramework(framework)
     const state = this.load().controls[framework] ?? {}
     const rows = fw.controls.map(x => ({ ...x, status: state[x.id]?.status ?? 'not_started' }))
@@ -413,6 +458,10 @@ export class GrcStore {
           (!q || JSON.stringify(r).toLowerCase().includes(q)),
       )
       .sort((a, b) => String(a[m.dueField] ?? '9999').localeCompare(String(b[m.dueField] ?? '9999')) || String(a.created_at).localeCompare(String(b.created_at)))
+      .map(r => {
+        for (const [key, spec] of Object.entries(m.fields)) if (spec.type === 'markdown') delete r[key]
+        return r
+      })
   }
 
   // Deletes any record, including risks. Refuses while other records still link to it.
@@ -429,6 +478,7 @@ export class GrcStore {
         }
       }
       const [removed] = list.splice(i, 1)
+      if (module === 'policies') d.policy_versions = d.policy_versions.filter(v => v.policy_id !== id)
       logActivity(d, 'deleted', module, id, recordTitle(removed))
       return { deleted: id }
     })
@@ -489,7 +539,8 @@ export class GrcStore {
       vendors: this.listVendors(),
       incidents: { open: openOf('incidents').length, critical: openOf('incidents').filter(r => ['high', 'critical'].includes(r.severity)).length },
       actions: { open: openOf('actions').length, overdue: openOf('actions').filter(r => r.overdue).length },
-      policies: { total: this.listRecords('policies').length, review_overdue: openOf('policies').filter(r => r.overdue).length },
+      policies: { total: this.listRecords('policies').length, review_overdue: openOf('policies').filter(r => r.overdue).length, in_review: this.listRecords('policies', { status: 'in_review' }).length },
+      imports: { queued: this.load().imports.filter(x => x.status === 'queued').length },
       findings: { open: openOf('findings').length },
       assets: { total: this.listRecords('assets').length, sensitive: this.listRecords('assets').filter(a => ['confidential', 'restricted'].includes(a.classification)).length },
       upcoming: this.calendar({ days: 30 }).slice(0, 8),
@@ -513,6 +564,15 @@ export class GrcStore {
       }
       next[key] = list
     }
+    for (const key of ['policy_versions', 'imports']) {
+      const list = input[key] ?? []
+      if (!Array.isArray(list) || list.some(r => !r || typeof r !== 'object' || typeof r.id !== 'string')) fail(`Backup field "${key}" must be a list of records with ids`)
+      next[key] = list
+    }
+    const custom = input.custom_frameworks ?? {}
+    if (typeof custom !== 'object' || Array.isArray(custom)) fail('Backup field "custom_frameworks" must be an object')
+    for (const [key, fw] of Object.entries(custom)) next.custom_frameworks[key] = validateFramework(key, fw)
+    CUSTOM = next.custom_frameworks
     if (input.controls && (typeof input.controls !== 'object' || Array.isArray(input.controls))) fail('Backup field "controls" must be an object')
     for (const fw of Object.keys(input.controls ?? {})) getFramework(fw)
     next.controls = input.controls ?? {}
@@ -520,6 +580,226 @@ export class GrcStore {
     logActivity(next, 'imported', 'register', '-', counts)
     this.save(next)
     return { imported: counts }
+  }
+
+  // ----- Policy library -----
+
+  getPolicy(id) {
+    const policy = this.getRecord('policies', id)
+    const versions = this.load().policy_versions
+      .filter(v => v.policy_id === id)
+      .map(({ body, ...meta }) => meta)
+      .reverse()
+    return { ...policy, body: policy.body ?? '', versions }
+  }
+
+  getPolicyVersion(id, versionId) {
+    const v = this.load().policy_versions.find(x => x.id === versionId && x.policy_id === id)
+    if (!v) fail(`No version ${versionId} for policy ${id}`)
+    return v
+  }
+
+  restorePolicyVersion(id, versionId) {
+    const v = this.getPolicyVersion(id, versionId)
+    return this.updateRecord('policies', id, { body: v.body, change_note: `Restored the version saved ${v.saved_at.slice(0, 16).replace('T', ' ')} UTC` })
+  }
+
+  // A Word file for the policy: title, a document control line, then the content.
+  policyDocx(id) {
+    const p = this.getPolicy(id)
+    const body = p.body.trim()
+    const first = parseMarkdown(body)[0]
+    const hasTitle = first?.type === 'heading' && first.level === 1
+    const meta = [`Version ${p.version}`, `Owner: ${p.owner}`, `Status: ${p.status.replace('_', ' ')}`, p.approved_on && `Approved ${p.approved_on}`, p.review_due && `Next review ${p.review_due}`].filter(Boolean).join(' · ')
+    const esc = s => s.replace(/[\\`*_[\]|#]/g, '\\$&')
+    const md = [hasTitle ? null : `# ${esc(p.title)}`, `*${esc(meta)}*`, body].filter(Boolean).join('\n\n')
+    const safeName = p.title.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').slice(0, 80) || p.id
+    return { file_name: `${safeName}-v${p.version.replace(/[^\w.-]/g, '')}.docx`, buffer: markdownToDocx(md, { title: p.title }) }
+  }
+
+  // ----- Imports (Word, Excel, CSV) -----
+
+  addImport({ file_name, data }) {
+    const name = String(file_name ?? '').split(/[\\/]/).pop().trim()
+    if (!name || name.length > 200) fail('file_name is required (at most 200 characters)')
+    if (!data?.length) fail('The file is empty')
+    let parsed
+    try {
+      parsed = parseOfficeFile(name, data)
+    } catch (err) {
+      if (err instanceof OfficeError) fail(err.message)
+      throw err
+    }
+    const now = new Date().toISOString()
+    const rec = {
+      id: `IMP-${randomUUID().slice(0, 8)}`,
+      file_name: name,
+      kind: parsed.kind,
+      size: data.length,
+      status: 'parsed',
+      title: parsed.kind === 'docx' ? parsed.title || name.replace(/\.[^.]+$/, '') : name.replace(/\.[^.]+$/, ''),
+      summary: importSummary(parsed),
+      content: parsed.kind === 'docx'
+        ? { markdown: parsed.markdown, headings: parsed.headings, stats: parsed.stats }
+        : { sheets: parsed.sheets },
+      notes: '',
+      result: null,
+      created_at: now,
+      updated_at: now,
+    }
+    return this.update(d => {
+      d.imports.unshift(rec)
+      if (d.imports.length > MAX_IMPORTS) {
+        const i = d.imports.findLastIndex(x => ['done', 'dismissed'].includes(x.status))
+        if (i < 0) fail(`There are already ${MAX_IMPORTS} imports waiting. Finish or delete some first.`)
+        d.imports.splice(i, 1)
+      }
+      logActivity(d, 'uploaded', 'imports', rec.id, name)
+      return importMeta(rec)
+    })
+  }
+
+  listImports({ status } = {}) {
+    return this.load().imports.filter(x => !status || x.status === status).map(importMeta)
+  }
+
+  getImport(id) {
+    const rec = this.load().imports.find(x => x.id === id)
+    if (!rec) fail(`No import with id ${id}`)
+    return rec
+  }
+
+  // Paged reading for the AI worker: Markdown in character windows, sheets in row windows.
+  readImport(id, { sheet, offset = 0, limit } = {}) {
+    const rec = this.getImport(id)
+    const start = Math.max(0, Number(offset) || 0)
+    if (rec.kind === 'docx') {
+      const size = Math.min(Number(limit) || 30000, 60000)
+      const md = rec.content.markdown
+      return { ...importMeta(rec), headings: rec.content.headings, offset: start, total_characters: md.length, markdown: md.slice(start, start + size), more: start + size < md.length }
+    }
+    const sheets = rec.content.sheets
+    if (sheet === undefined || sheet === '') {
+      return { ...importMeta(rec), sheets: sheets.map((s, i) => ({ index: i, name: s.name, hidden: s.hidden, rows: s.rows.length, preview: s.rows.slice(0, 6) })) }
+    }
+    const s = pickSheet(sheets, sheet)
+    const size = Math.min(Number(limit) || 300, 1000)
+    return { ...importMeta(rec), sheet: s.name, offset: start, total_rows: s.rows.length, rows: s.rows.slice(start, start + size), more: start + size < s.rows.length }
+  }
+
+  updateImport(id, { status, notes, result } = {}) {
+    const STATUSES = ['parsed', 'queued', 'done', 'dismissed']
+    if (status !== undefined && !STATUSES.includes(status)) fail(`status must be one of: ${STATUSES.join(', ')}`)
+    if (notes !== undefined && (typeof notes !== 'string' || notes.length > MAX_TEXT)) fail(`notes must be text of at most ${MAX_TEXT} characters`)
+    if (result !== undefined && result !== null) {
+      if (typeof result !== 'object' || Array.isArray(result)) fail('result must be an object such as {"policies": ["POL-…"], "framework": "key"}')
+      if (result.policies !== undefined && (!Array.isArray(result.policies) || result.policies.some(x => typeof x !== 'string'))) fail('result.policies must be a list of policy ids')
+      if (result.framework !== undefined && typeof result.framework !== 'string') fail('result.framework must be a framework key')
+    }
+    return this.update(d => {
+      const rec = d.imports.find(x => x.id === id)
+      if (!rec) fail(`No import with id ${id}`)
+      if (status !== undefined) rec.status = status
+      if (notes !== undefined) rec.notes = notes
+      if (result !== undefined) rec.result = result && { ...(result.policies && { policies: result.policies }), ...(result.framework && { framework: result.framework }) }
+      rec.updated_at = new Date().toISOString()
+      logActivity(d, status ? `import ${status}` : 'updated', 'imports', rec.id, rec.file_name)
+      return importMeta(rec)
+    })
+  }
+
+  deleteImport(id) {
+    return this.update(d => {
+      const i = d.imports.findIndex(x => x.id === id)
+      if (i < 0) fail(`No import with id ${id}`)
+      const [removed] = d.imports.splice(i, 1)
+      logActivity(d, 'deleted', 'imports', id, removed.file_name)
+      return { deleted: id }
+    })
+  }
+
+  // Word file, or one sheet rendered as a table, -> a draft in the policy library.
+  importToPolicy(id, { title, type = 'policy', sheet, owner } = {}) {
+    const rec = this.getImport(id)
+    const docTitle = String(title ?? '').trim() || rec.title
+    const body = rec.kind === 'docx' ? rec.content.markdown : sheetToMarkdown(pickSheet(rec.content.sheets, sheet ?? 0), { title: docTitle })
+    const policy = this.createRecord('policies', {
+      title: docTitle,
+      type,
+      owner,
+      status: 'draft',
+      body,
+      source_file: rec.file_name,
+      change_note: `Imported from ${rec.file_name}`,
+    })
+    this.updateImport(id, { status: 'done', result: { policies: [...(rec.result?.policies ?? []), policy.id] } })
+    return policy
+  }
+
+  // One sheet -> a custom control framework, using the chosen columns.
+  importToFramework(id, { sheet = 0, key, name, id_column, title_column, description_column, domain_column, header = true } = {}) {
+    const rec = this.getImport(id)
+    if (rec.kind === 'docx') fail('Only Excel or CSV imports can become a framework')
+    const s = pickSheet(rec.content.sheets, sheet)
+    const col = (v, label, required) => {
+      if (v === undefined || v === null || v === '') { if (required) fail(`${label} is required`); return -1 }
+      const n = Number(v)
+      if (!Number.isInteger(n) || n < 0 || n >= (s.rows[0]?.length ?? 0)) fail(`${label} must be a column number from 0 to ${(s.rows[0]?.length ?? 1) - 1}`)
+      return n
+    }
+    const idCol = col(id_column, 'id_column', true)
+    const titleCol = col(title_column, 'title_column', true)
+    const descCol = col(description_column, 'description_column')
+    const domCol = col(domain_column, 'domain_column')
+    const rows = header ? s.rows.slice(1) : s.rows
+    const controls = []
+    let skipped = 0
+    for (const r of rows) {
+      const cid = (r[idCol] ?? '').trim()
+      const ctitle = (r[titleCol] ?? '').trim()
+      if (!cid || !ctitle) { skipped++; continue }
+      controls.push({ id: cid, title: ctitle, description: descCol >= 0 ? r[descCol] : '', domains: domCol >= 0 ? matchDomains(r[domCol]) : [] })
+    }
+    const fw = this.createFramework({ key, name, source: `${rec.file_name} (${s.name})`, controls })
+    this.updateImport(id, { status: 'done', result: { framework: fw.key } })
+    return { ...fw, skipped_rows: skipped }
+  }
+
+  // ----- Custom frameworks -----
+
+  createFramework({ key, replace = false, ...input } = {}) {
+    const k = String(key ?? '').trim()
+    const fw = validateFramework(k, input)
+    return this.update(d => {
+      if (Object.hasOwn(d.custom_frameworks, k) && !replace) fail(`Framework ${k} already exists. Pass replace: true to overwrite it.`)
+      if (replace && d.custom_frameworks[k]) {
+        // Keep control statuses only for controls that still exist.
+        const ids = new Set(fw.controls.map(c => c.id))
+        for (const cid of Object.keys(d.controls[k] ?? {})) if (!ids.has(cid)) delete d.controls[k][cid]
+      }
+      d.custom_frameworks[k] = fw
+      logActivity(d, replace ? 'replaced' : 'created', 'frameworks', k, fw.name)
+      return { key: k, name: fw.name, controls: fw.controls.length }
+    })
+  }
+
+  deleteFramework(key) {
+    return this.update(d => {
+      if (Object.hasOwn(FRAMEWORKS, key)) fail(`${key} is a built-in framework and cannot be deleted`)
+      if (!Object.hasOwn(d.custom_frameworks, key)) fail(`No custom framework ${key}`)
+      const prefix = `${key}:`
+      const users = [
+        ...d.risks.filter(r => r.controls?.some(c => String(c).startsWith(prefix))).map(r => r.id),
+        ...d.policies.filter(r => r.controls?.some(c => c.startsWith(prefix))).map(r => r.id),
+        ...d.findings.filter(r => r.control?.some(c => c.startsWith(prefix))).map(r => r.id),
+      ]
+      if (users.length) fail(`${key} is still referenced by ${users.join(', ')}. Remove those control links first.`)
+      const { name } = d.custom_frameworks[key]
+      delete d.custom_frameworks[key]
+      delete d.controls[key]
+      logActivity(d, 'deleted', 'frameworks', key, name)
+      return { deleted: key }
+    })
   }
 
   // ----- Reporting -----
@@ -606,6 +886,76 @@ export class GrcStore {
   }
 }
 
+// ---------- Import and framework helpers ----------
+
+function importMeta({ content, ...meta }) {
+  return meta
+}
+
+function importSummary(parsed) {
+  if (parsed.kind === 'docx') {
+    const s = parsed.stats
+    const parts = [`${wordCount(parsed.markdown)} words`, `${s.headings} headings`, `${s.tables} tables`]
+    if (s.images) parts.push(`${s.images} images not imported`)
+    if (s.truncated) parts.push('truncated')
+    return parts.join(', ')
+  }
+  const rows = parsed.sheets.reduce((n, s) => n + s.rows.length, 0)
+  return `${parsed.sheets.length} sheet${parsed.sheets.length === 1 ? '' : 's'}, ${rows} rows${parsed.sheets.some(s => s.truncated) ? ' (truncated)' : ''}`
+}
+
+function pickSheet(sheets, sheet) {
+  const s = typeof sheet === 'number' || /^\d+$/.test(String(sheet)) ? sheets[Number(sheet)] : sheets.find(x => x.name === sheet)
+  if (!s) fail(`No sheet "${sheet}". Sheets: ${sheets.map((x, i) => `${i}: ${x.name}`).join(', ')}`)
+  return s
+}
+
+const DOMAIN_LOOKUP = Object.fromEntries(Object.entries(DOMAINS).flatMap(([k, label]) => [[k, k], [label.toLowerCase(), k]]))
+
+function matchDomains(value) {
+  return [...new Set(String(value ?? '').split(/[,;/]/).map(v => DOMAIN_LOOKUP[v.trim().toLowerCase()]).filter(Boolean))]
+}
+
+const FW_KEY = /^[a-z0-9][a-z0-9-]{1,39}$/
+
+function validateFramework(key, input) {
+  if (!FW_KEY.test(key)) fail('key must be 2–40 lowercase letters, digits or hyphens, e.g. acme-security-standard')
+  if (Object.hasOwn(FRAMEWORKS, key)) fail(`${key} is a built-in framework; choose another key`)
+  if (!input || typeof input !== 'object') fail(`Framework ${key} must be an object`)
+  const name = String(input.name ?? '').trim()
+  if (!name || name.length > MAX_STRING) fail(`name is required (at most ${MAX_STRING} characters)`)
+  if (!Array.isArray(input.controls) || !input.controls.length) fail('controls must be a non-empty list')
+  if (input.controls.length > MAX_FRAMEWORK_CONTROLS) fail(`A framework can have at most ${MAX_FRAMEWORK_CONTROLS} controls`)
+  const seen = new Set()
+  const controls = input.controls.map((c, n) => {
+    const id = String(c?.id ?? '').trim()
+    let title = String(c?.title ?? '').replace(/\s+/g, ' ').trim()
+    let description = String(c?.description ?? '').trim()
+    if (!id || id.length > 60) fail(`Control ${n + 1}: id is required (at most 60 characters)`)
+    if (id.includes(':')) fail(`Control ${id}: ids cannot contain ":"`)
+    if (!title) fail(`Control ${id}: title is required`)
+    if (seen.has(id.toLowerCase())) fail(`Control id ${id} appears more than once`)
+    seen.add(id.toLowerCase())
+    if (title.length > MAX_STRING) {
+      if (!description) description = title
+      title = `${title.slice(0, MAX_STRING - 1)}…`
+    }
+    if (description.length > MAX_TEXT) description = `${description.slice(0, MAX_TEXT - 1)}…`
+    const domains = c?.domains === undefined ? [] : c.domains
+    if (!Array.isArray(domains) || domains.some(x => !DOMAINS[x])) fail(`Control ${id}: domains must be from: ${Object.keys(DOMAINS).join(', ')}`)
+    return { id, title, ...(description && { description }), domains: [...new Set(domains)] }
+  })
+  return {
+    name,
+    level: String(input.level ?? 'control').slice(0, 40),
+    ...(input.description && { description: String(input.description).slice(0, MAX_TEXT) }),
+    source: String(input.source ?? '').slice(0, MAX_STRING),
+    custom: true,
+    created_at: input.created_at ?? new Date().toISOString(),
+    controls,
+  }
+}
+
 function buildRecord(m, module, input, prev, data) {
   const now = new Date().toISOString()
   const rec = prev ? { ...prev } : { id: `${m.prefix}-${randomUUID().slice(0, 8)}`, created_at: now }
@@ -623,7 +973,7 @@ function buildRecord(m, module, input, prev, data) {
   for (const [key, spec] of Object.entries(m.fields)) {
     if (spec.required && rec[key] === undefined) fail(`${key} is required`)
   }
-  DERIVE[module]?.(rec, prev, input)
+  DERIVE[module]?.(rec, prev, input, data)
   rec.updated_at = now
   return rec
 }

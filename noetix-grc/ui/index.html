@@ -120,12 +120,73 @@
   .toast.show { opacity: 1; transform: none; }
   .toast.error { background: var(--critical); color: #fff; }
   @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+  /* Policy library and editor */
+  .stats { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 4px 12px; font-size: 12.5px; color: var(--muted); }
+  .stat strong { color: var(--text); margin-right: 4px; font-variant-numeric: tabular-nums; }
+  .editor-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
+  @media (max-width: 1150px) { .editor-layout { grid-template-columns: 1fr; } }
+  .editor-card { padding: 0; overflow: hidden; }
+  .etb { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; padding: 8px 10px; border-bottom: 1px solid var(--border); background: var(--surface-2); position: sticky; top: 0; z-index: 2; }
+  .etb button { padding: 5px 9px; min-width: 34px; font-size: 13px; background: var(--surface); }
+  .etb button[aria-pressed=true] { background: var(--brand); color: var(--brand-ink); border-color: var(--brand); }
+  .etb button:disabled { opacity: .45; cursor: default; }
+  .etb select { padding: 5px 8px; font-size: 13px; }
+  .etb .sep { width: 1px; align-self: stretch; background: var(--border); margin: 2px 4px; }
+  .doc-title { width: 100%; font-size: 22px; font-weight: 700; border: 0; border-bottom: 1px solid transparent; border-radius: 0; padding: 4px 0; background: transparent; }
+  .doc-title:focus { outline: none; border-bottom-color: var(--brand); }
+  .doc { min-height: 520px; max-width: 860px; margin: 0 auto; padding: 28px 40px 60px; font-size: 15.5px; line-height: 1.65; outline: none; overflow-wrap: anywhere; }
+  .doc:empty::before { content: attr(data-placeholder); color: var(--muted); }
+  .doc h1, .md h1 { font-size: 24px; margin: 22px 0 10px; } .doc h2, .md h2 { font-size: 19px; margin: 20px 0 8px; text-transform: none; color: inherit; letter-spacing: 0; }
+  .doc h3, .md h3 { font-size: 16px; margin: 16px 0 6px; text-transform: none; color: inherit; letter-spacing: 0; } .doc h4, .md h4 { font-size: 15px; margin: 14px 0 6px; }
+  .doc p, .md p { margin: 0 0 10px; } .doc ul, .doc ol, .md ul, .md ol { margin: 0 0 10px; padding-left: 26px; }
+  .doc table, .md table { border-collapse: collapse; margin: 6px 0 14px; width: 100%; }
+  .doc th, .doc td, .md th, .md td { border: 1px solid var(--border); padding: 6px 9px; vertical-align: top; text-transform: none; letter-spacing: 0; font-size: 14px; color: inherit; }
+  .doc th, .md th { background: var(--surface-2); font-weight: 600; }
+  .doc blockquote, .md blockquote { margin: 0 0 10px; padding: 4px 14px; border-left: 3px solid var(--brand); color: var(--muted); }
+  .doc pre, .md pre { background: var(--surface-2); padding: 10px 12px; border-radius: 8px; overflow-x: auto; }
+  .doc code, .md code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .9em; background: var(--surface-2); padding: 1px 4px; border-radius: 4px; }
+  .doc a, .md a { color: var(--brand); }
+  .doc hr, .md hr { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
+  .md { font-size: 14.5px; line-height: 1.6; overflow-wrap: anywhere; }
+  .md-scroll { max-height: 70vh; overflow-y: auto; }
+  .side { display: grid; gap: 16px; position: sticky; top: 0; }
+  .side .card { padding: 16px; }
+  .side .form-grid { grid-template-columns: 1fr 1fr; }
+  .savebar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .savebar input { flex: 1; min-width: 160px; }
+  .dirty { color: var(--high); font-weight: 600; font-size: 12.5px; }
+  .saved { color: var(--muted); font-size: 12.5px; }
+  .versions { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; max-height: 320px; overflow-y: auto; }
+  .versions button { width: 100%; text-align: left; font-weight: 400; border: 0; background: transparent; padding: 6px 8px; display: grid; gap: 1px; }
+  .versions button:hover { background: var(--surface-2); }
+  .notice { padding: 10px 14px; border-radius: 8px; background: var(--medium-bg); margin-bottom: 14px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .notice.info { background: var(--surface-2); }
+  .diff { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; white-space: pre-wrap; margin: 0; max-height: 60vh; overflow: auto; border: 1px solid var(--border); border-radius: 8px; }
+  .diff div { padding: 1px 10px; }
+  .diff .add { background: var(--low-bg); } .diff .del { background: var(--critical-bg); text-decoration: line-through; } .diff .gap { color: var(--muted); }
+  dialog.wide { width: min(920px, calc(100vw - 32px)); }
+  .tabs { display: flex; gap: 4px; margin: 6px 0 10px; flex-wrap: wrap; }
+  .tabs button[aria-selected=true] { background: var(--brand); color: var(--brand-ink); border-color: var(--brand); }
+  .tabs button[aria-selected=true] .muted { color: inherit; opacity: .8; }
+  /* Imports */
+  .drop { display: grid; place-items: center; gap: 6px; text-align: center; padding: 34px 20px; border: 2px dashed var(--border); border-radius: var(--radius); background: var(--surface); cursor: pointer; }
+  .drop.over, .drop:focus-within { border-color: var(--brand); background: var(--surface-2); }
+  .drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .drop strong { font-size: 15px; }
+  .sheet-table td, .sheet-table th { font-size: 12.5px; padding: 5px 8px; white-space: nowrap; max-width: 280px; overflow: hidden; text-overflow: ellipsis; }
+  .import-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+  @media (max-width: 1150px) { .import-layout { grid-template-columns: 1fr; } }
+  .stack-cards { display: grid; gap: 16px; }
+  .stack-cards .card form { display: grid; gap: 10px; }
   @media (max-width: 760px) {
     body { flex-direction: column; }
     nav { width: auto; flex-direction: row; overflow-x: auto; overflow-y: hidden; padding: 10px; flex-shrink: 0; }
     nav a { white-space: nowrap; }
     .brand { padding: 4px 10px; } .brand small, .nav-label, nav .spacer, nav .foot { display: none; }
     main { padding: 20px 16px 40px; }
+    .doc { padding: 18px 16px 40px; }
+    .side { position: static; }
     dialog .row, .form-grid { grid-template-columns: 1fr; }
   }
 </style>
@@ -144,7 +205,8 @@
   <a href="#/vendors" data-view="vendors">Vendors</a>
   <div class="nav-label">Compliance</div>
   <a href="#/controls" data-view="controls">Controls</a>
-  <a href="#/policies" data-view="policies">Policies</a>
+  <a href="#/policies" data-view="policies">Policy library</a>
+  <a href="#/imports" data-view="imports">Imports <span class="badge" id="imports-badge" hidden></span></a>
   <a href="#/audits" data-view="audits">Audits</a>
   <a href="#/findings" data-view="findings">Findings</a>
   <div class="nav-label">Operations</div>
@@ -185,8 +247,11 @@
   <form method="dialog" id="record-form"></form>
 </dialog>
 
-<script>
-'use strict'
+<dialog id="aux-dialog" class="wide"><div id="aux-body" style="padding: 22px; display: grid; gap: 12px;"></div></dialog>
+
+<script type="module">
+import { inlineText, parseMarkdown, safeHref, toMarkdown, wordCount } from '/lib/markdown.mjs'
+
 const app = document.getElementById('app')
 const state = { framework: 'nist-csf-2', domain: '', search: '', frameworks: [], domains: {}, modules: {}, filters: {} }
 
@@ -234,6 +299,7 @@ const selectOf = (values, current, onchange, labels = {}, attrs = {}) =>
   el('select', { onchange, ...attrs }, values.map(v => el('option', { value: v, selected: String(v) === String(current ?? '') }, labels[v] ?? label(v))))
 const titleOf = r => r.title ?? r.name ?? r.id
 const fmtTime = iso => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+const today = () => new Date().toLocaleDateString('en-CA') // local date, YYYY-MM-DD
 
 // Two-step delete: first click arms the button, second click confirms.
 function deleteButton(onConfirm) {
@@ -246,8 +312,8 @@ function deleteButton(onConfirm) {
   return b
 }
 
-function downloadFile(name, text, type) {
-  const a = el('a', { href: URL.createObjectURL(new Blob([text], { type })), download: name })
+function downloadFile(name, data, type) {
+  const a = el('a', { href: URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type })), download: name })
   a.click(); URL.revokeObjectURL(a.href)
 }
 
@@ -297,7 +363,7 @@ async function viewDashboard() {
 }
 
 function dueList(items) {
-  return el('div', { class: 'due-list' }, items.map(x => el('a', { class: 'due-item', href: `#/${x.module}` },
+  return el('div', { class: 'due-list' }, items.map(x => el('a', { class: 'due-item', href: x.module === 'policies' ? `#/policy/${encodeURIComponent(x.id)}` : `#/${x.module}` },
     el('span', { class: 'mono' }, x.date),
     el('span', { class: 'title' }, x.title, el('span', { class: 'muted' }, ` · ${x.label}`)),
     x.overdue ? chip('overdue', 'critical') : el('span', { class: 'muted' }, x.owner))))
@@ -354,13 +420,16 @@ async function viewControls() {
     api(`/api/gap?framework=${state.framework}`),
   ])
   const q = state.search.toLowerCase()
-  const rows = controls.filter(c => (!state.domain || c.domains.includes(state.domain)) && (!q || `${c.id} ${c.title}`.toLowerCase().includes(q)))
+  const rows = controls.filter(c => (!state.domain || c.domains.includes(state.domain)) && (!q || `${c.id} ${c.title} ${c.description ?? ''}`.toLowerCase().includes(q)))
+  const fwMeta = state.frameworks.find(f => f.key === state.framework)
   const save = (c, patch) => attempt(() => api('/api/controls', { method: 'POST', body: { framework: state.framework, control_id: c.id, status: c.status, ...patch } }), `${c.id} saved`)
   const fwLabels = Object.fromEntries(state.frameworks.map(f => [f.key, f.name]))
   const search = el('input', { type: 'search', placeholder: 'Search controls…', 'aria-label': 'Search controls', value: state.search, oninput: e => { state.search = e.target.value; clearTimeout(viewControls.t); viewControls.t = setTimeout(() => render().then(() => { const s = app.querySelector('input[type=search]'); s.focus(); s.setSelectionRange(s.value.length, s.value.length) }), 200) } })
 
   return [
-    pageHeader('Controls', `${gap.name} · ${gap.coverage}% coverage · ${gap.counts.implemented} implemented, ${gap.counts.partial} partial, ${gap.counts.not_started} not started`),
+    pageHeader('Controls', `${gap.name} · ${gap.coverage}% coverage · ${gap.counts.implemented} implemented, ${gap.counts.partial} partial, ${gap.counts.not_started} not started`,
+      fwMeta?.custom ? deleteButton(() => attempt(async () => { await api(`/api/frameworks/${encodeURIComponent(state.framework)}`, { method: 'DELETE' }); state.frameworks = []; state.framework = 'nist-csf-2' }, 'Framework deleted')) : null),
+    fwMeta?.custom ? el('div', { class: 'notice info' }, `Custom framework${fwMeta.source ? ` imported from ${fwMeta.source}` : ''}. ${fwMeta.description ?? ''}`) : null,
     el('div', { class: 'toolbar' },
       selectOf(state.frameworks.map(f => f.key), state.framework, e => { state.framework = e.target.value; render() }, fwLabels, { 'aria-label': 'Framework' }),
       selectOf(['', ...Object.keys(state.domains)], state.domain, e => { state.domain = e.target.value; render() }, { '': 'All domains', ...state.domains }, { 'aria-label': 'Domain' }),
@@ -369,7 +438,7 @@ async function viewControls() {
       el('thead', {}, el('tr', {}, ['Control', 'Title', 'Domains', 'Status', 'Owner', 'Evidence'].map(h => el('th', {}, h)))),
       el('tbody', {}, rows.map(c => el('tr', {},
         el('td', { class: 'mono' }, c.id),
-        el('td', {}, c.title),
+        el('td', {}, c.title, c.description && c.description !== c.title ? el('div', { class: 'muted', style: { fontSize: '12.5px' }, title: c.description }, c.description.length > 220 ? `${c.description.slice(0, 220)}…` : c.description) : null),
         el('td', {}, c.domains.map(d => el('span', { class: 'chip neutral', style: { marginRight: '4px' } }, d))),
         el('td', {}, selectOf(['not_started', 'partial', 'implemented', 'not_applicable'], c.status, e => save(c, { status: e.target.value }), {}, { 'aria-label': `Status of ${c.id}` })),
         el('td', {}, el('input', { value: c.owner === 'unassigned' ? '' : c.owner, placeholder: 'Owner', 'aria-label': `Owner of ${c.id}`, onchange: e => save(c, { owner: e.target.value }) })),
@@ -468,7 +537,7 @@ async function fieldControl(name, spec, value) {
 async function openRecordDialog(key, rec) {
   const m = state.modules[key]
   const form = document.getElementById('record-form')
-  const fields = { ...m.fields, ...(rec ? m.updateOnly : {}) }
+  const fields = Object.fromEntries(Object.entries({ ...m.fields, ...(rec ? m.updateOnly : {}) }).filter(([, spec]) => spec.type !== 'markdown'))
   const controls = await Promise.all(Object.entries(fields).map(([name, spec]) => fieldControl(name, spec, rec?.[name])))
   form.replaceChildren(
     el('h2', {}, rec ? `Edit ${m.singular} ${rec.id}` : `New ${m.singular}`),
@@ -496,6 +565,760 @@ async function openRecordDialog(key, rec) {
   }
   document.getElementById('record-dialog').showModal()
   form.querySelector('input, select, textarea')?.focus()
+}
+
+// ---------- Markdown <-> DOM ----------
+// Documents are stored as Markdown. The editor shows them as DOM built here (text via
+// text nodes, links limited to http(s)/mailto) and turns the DOM back into Markdown on save,
+// so nothing pasted or typed survives except headings, paragraphs, lists, tables, quotes,
+// code, bold, italic and links.
+
+function inlineDom(nodes) {
+  return nodes.map(n => {
+    switch (n.type) {
+      case 'text': return document.createTextNode(n.text)
+      case 'strong': return el('strong', {}, inlineDom(n.children))
+      case 'em': return el('em', {}, inlineDom(n.children))
+      case 'code': return el('code', {}, n.text)
+      case 'link': {
+        const href = safeHref(n.href)
+        return href ? el('a', { href, target: '_blank', rel: 'noopener noreferrer' }, inlineDom(n.children)) : inlineDom(n.children)
+      }
+      default: return null
+    }
+  })
+}
+
+const withBr = node => { if (!node.textContent) node.append(el('br')); return node }
+
+function listDom(list) {
+  return el(list.ordered ? 'ol' : 'ul', { start: list.ordered && list.start > 1 ? list.start : null },
+    list.items.map(it => el('li', {}, inlineDom(it.inline), it.children?.items?.length ? listDom(it.children) : null)))
+}
+
+function blocksDom(blocks) {
+  return blocks.map(b => {
+    switch (b.type) {
+      case 'heading': return el(`h${Math.min(b.level, 4)}`, {}, inlineDom(b.inline))
+      case 'para': return el('p', {}, inlineDom(b.inline))
+      case 'list': return listDom(b)
+      case 'table': return el('table', {},
+        el('thead', {}, el('tr', {}, b.header.map(c => withBr(el('th', {}, inlineDom(c)))))),
+        el('tbody', {}, b.rows.map(r => el('tr', {}, b.header.map((_, i) => withBr(el('td', {}, inlineDom(r[i] ?? []))))))))
+      case 'quote': return el('blockquote', {}, blocksDom(b.blocks))
+      case 'code': return el('pre', {}, el('code', {}, b.text))
+      case 'hr': return el('hr')
+      default: return null
+    }
+  })
+}
+
+const renderMarkdown = (md, cls = 'md') => el('div', { class: cls }, blocksDom(parseMarkdown(md)))
+
+const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'META', 'LINK', 'TITLE', 'HEAD', 'IMG', 'SVG', 'IFRAME', 'OBJECT', 'EMBED', 'VIDEO', 'AUDIO', 'CANVAS', 'NOSCRIPT', 'TEMPLATE', 'BUTTON', 'INPUT', 'SELECT', 'TEXTAREA', 'O:P', 'XML'])
+const CONTAINERS = new Set(['DIV', 'SECTION', 'ARTICLE', 'MAIN', 'BODY', 'HEADER', 'FOOTER', 'ASIDE', 'NAV', 'CENTER', 'FORM', 'FIGURE', 'DETAILS', 'DL', 'DD', 'DT', 'ADDRESS', 'FIELDSET', 'HTML'])
+const BLOCKISH = new Set([...CONTAINERS, 'P', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'LI', 'UL', 'OL', 'TABLE', 'TR', 'TD', 'TH', 'BLOCKQUOTE', 'PRE'])
+const styleOf = n => (n.getAttribute?.('style') ?? '').toLowerCase()
+const isMsoIgnore = n => /mso-list:\s*ignore/.test(styleOf(n))
+
+// One DOM node -> inline Markdown nodes.
+function inlineOf(c) {
+  if (c.nodeType === Node.TEXT_NODE) return [{ type: 'text', text: c.data.replace(/[\s ]+/g, ' ') }]
+  if (c.nodeType !== Node.ELEMENT_NODE || SKIP_TAGS.has(c.tagName) || isMsoIgnore(c)) return []
+  const tag = c.tagName, st = styleOf(c)
+  if (tag === 'BR') return [{ type: 'text', text: ' ' }]
+  if (['CODE', 'KBD', 'SAMP', 'TT'].includes(tag)) return [{ type: 'code', text: c.textContent }]
+  const kids = [...c.childNodes].flatMap(inlineOf)
+  if (tag === 'A') {
+    const href = safeHref(c.getAttribute('href'))
+    return href ? [{ type: 'link', href, children: kids }] : kids
+  }
+  let out = kids
+  const bold = (['B', 'STRONG'].includes(tag) && !/font-weight:\s*(normal|[1-4]00)/.test(st)) || /font-weight:\s*(bold|[6-9]00)/.test(st)
+  const italic = (['I', 'EM'].includes(tag) && !/font-style:\s*normal/.test(st)) || /font-style:\s*italic/.test(st)
+  if (italic) out = [{ type: 'em', children: out }]
+  if (bold) out = [{ type: 'strong', children: out }]
+  return BLOCKISH.has(tag) ? [{ type: 'text', text: ' ' }, ...out, { type: 'text', text: ' ' }] : out
+}
+
+const inlineOfChildren = (node, skip = []) => [...node.childNodes].filter(c => !skip.includes(c)).flatMap(inlineOf)
+
+function domList(listEl) {
+  const list = { type: 'list', ordered: listEl.tagName === 'OL', items: [] }
+  const start = Number(listEl.getAttribute('start'))
+  if (list.ordered && start > 1) list.start = start
+  const attach = (item, sub) => { if (!sub.items.length) return; if (item.children) item.children.items.push(...sub.items); else item.children = sub }
+  for (const c of listEl.children) {
+    if (c.tagName === 'LI') {
+      const nested = [...c.children].filter(x => x.tagName === 'UL' || x.tagName === 'OL')
+      const item = { inline: inlineOfChildren(c, nested), children: null }
+      for (const n of nested) attach(item, domList(n))
+      if (inlineText(item.inline).trim() || item.children) list.items.push(item)
+    } else if (c.tagName === 'UL' || c.tagName === 'OL') { // nested list directly inside a list (browser indent)
+      const sub = domList(c)
+      const prev = list.items.at(-1)
+      if (prev) attach(prev, sub); else list.items.push(...sub.items)
+    }
+  }
+  return list
+}
+
+function domTable(t) {
+  const rows = [...t.rows].map(r => [...r.cells].map(c => inlineOfChildren(c))).filter(r => r.some(c => inlineText(c).trim()))
+  if (!rows.length) return null
+  const [header, ...rest] = rows
+  return { type: 'table', header, rows: rest }
+}
+
+// DOM (editor content or pasted HTML) -> Markdown blocks. Understands Word's pasted list paragraphs.
+function domToBlocks(node) {
+  const blocks = []
+  let buf = []
+  let wordList = null
+  const flush = () => { if (inlineText(buf).trim()) blocks.push({ type: 'para', inline: buf }); buf = [] }
+  const push = b => { flush(); wordList = null; if (b) blocks.push(b) }
+  const addWordItem = (p, level) => {
+    const marker = [...p.querySelectorAll('span')].find(isMsoIgnore)?.textContent.trim() ?? ''
+    const ordered = /^[\dA-Za-z]{1,4}[.)]/.test(marker)
+    const item = { inline: inlineOfChildren(p), children: null }
+    flush()
+    if (!wordList || (level === 0 && ordered !== wordList.root.ordered)) {
+      wordList = { root: { type: 'list', ordered, items: [] } }
+      wordList.stack = [{ level, list: wordList.root }]
+      blocks.push(wordList.root)
+    }
+    while (wordList.stack.length > 1 && level < wordList.stack.at(-1).level) wordList.stack.pop()
+    let top = wordList.stack.at(-1)
+    if (level > top.level && top.list.items.length) {
+      const parent = top.list.items.at(-1)
+      parent.children ??= { type: 'list', ordered, items: [] }
+      wordList.stack.push({ level, list: parent.children })
+      top = wordList.stack.at(-1)
+    }
+    top.list.items.push(item)
+  }
+  for (const c of node.childNodes) {
+    if (c.nodeType === Node.TEXT_NODE) { if (c.data.trim()) buf.push(...inlineOf(c)); continue }
+    if (c.nodeType !== Node.ELEMENT_NODE || SKIP_TAGS.has(c.tagName)) continue
+    const tag = c.tagName
+    const mso = tag === 'P' && styleOf(c).match(/mso-list:\s*l\d+\s+level(\d+)/)
+    if (mso) { addWordItem(c, Number(mso[1]) - 1); continue }
+    if (/^H[1-6]$/.test(tag)) { const inline = inlineOfChildren(c); push(inlineText(inline).trim() ? { type: 'heading', level: Math.min(Number(tag[1]), 4), inline } : null) }
+    else if (tag === 'P' && c.querySelector(':scope > :is(ul, ol, table, h1, h2, h3, h4, h5, h6, blockquote, pre, p, div)')) { flush(); wordList = null; blocks.push(...domToBlocks(c)) } // a browser nested a block inside a paragraph
+    else if (tag === 'P') { const inline = inlineOfChildren(c); if (inlineText(inline).trim()) push({ type: 'para', inline }) }
+    else if (tag === 'UL' || tag === 'OL') { const l = domList(c); push(l.items.length ? l : null) }
+    else if (tag === 'LI') { const wrap = document.createElement('ul'); wrap.append(c.cloneNode(true)); const l = domList(wrap); push(l.items.length ? l : null) }
+    else if (tag === 'TABLE') push(domTable(c))
+    else if (tag === 'BLOCKQUOTE') { const inner = domToBlocks(c); push(inner.length ? { type: 'quote', blocks: inner } : null) }
+    else if (tag === 'PRE') push(c.textContent.trim() ? { type: 'code', text: c.textContent.replace(/\n$/, '') } : null)
+    else if (tag === 'HR') push({ type: 'hr' })
+    else if (tag === 'BR') flush()
+    else if (CONTAINERS.has(tag)) { flush(); wordList = null; blocks.push(...domToBlocks(c)) }
+    else buf.push(...inlineOf(c))
+  }
+  flush()
+  return blocks
+}
+
+const domToMarkdown = node => toMarkdown(domToBlocks(node))
+
+// Line diff (longest common subsequence) for comparing versions.
+function lineDiff(a, b) {
+  const A = a.split('\n'), B = b.split('\n')
+  if (A.length * B.length > 4e6) return null
+  const n = A.length, m = B.length
+  const dp = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1))
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) dp[i][j] = A[i] === B[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1])
+  const out = []
+  let i = 0, j = 0
+  while (i < n && j < m) {
+    if (A[i] === B[j]) { out.push([' ', A[i]]); i++; j++ } else if (dp[i + 1][j] >= dp[i][j + 1]) out.push(['-', A[i++]]); else out.push(['+', B[j++]])
+  }
+  while (i < n) out.push(['-', A[i++]])
+  while (j < m) out.push(['+', B[j++]])
+  return out
+}
+
+function diffView(from, to) {
+  const d = lineDiff(from, to)
+  if (!d) return el('p', { class: 'muted' }, 'These versions are too large to compare here.')
+  if (!d.some(([k]) => k !== ' ')) return el('p', { class: 'muted' }, 'No differences.')
+  const keep = new Set()
+  d.forEach(([k], i) => { if (k !== ' ') for (let x = i - 2; x <= i + 2; x++) keep.add(x) })
+  const rows = []
+  d.forEach(([k, line], i) => {
+    if (keep.has(i)) rows.push(el('div', { class: k === '+' ? 'add' : k === '-' ? 'del' : null }, `${k} ${line}`))
+    else if (keep.has(i - 1)) rows.push(el('div', { class: 'gap' }, '  …'))
+  })
+  return el('div', { class: 'diff', role: 'region', 'aria-label': 'Changes' }, rows)
+}
+
+// ---------- Leaving with unsaved changes ----------
+
+let currentHash = location.hash
+function confirmLeave(target) {
+  const body = document.getElementById('aux-body')
+  const dlg = document.getElementById('aux-dialog')
+  body.replaceChildren(
+    el('h2', {}, 'Unsaved changes'),
+    el('p', {}, 'This document has changes that are not saved yet.'),
+    el('div', { class: 'actions' },
+      el('button', { type: 'button', onclick: () => dlg.close() }, 'Keep editing'),
+      el('button', { type: 'button', class: 'danger', onclick: () => { dlg.close(); state.discardCurrent?.(); state.leaveGuard = null; location.hash = target } }, 'Discard changes'),
+      el('button', { type: 'button', class: 'primary', onclick: async () => { if (await state.saveCurrent?.()) { dlg.close(); state.leaveGuard = null; location.hash = target } } }, 'Save and continue')))
+  dlg.showModal()
+}
+window.addEventListener('beforeunload', e => { if (state.leaveGuard?.()) { e.preventDefault(); e.returnValue = '' } })
+
+const draftKey = id => `noetix-grc-draft:${id}`
+const draftStore = {
+  get(id) { try { return JSON.parse(localStorage.getItem(draftKey(id)) ?? 'null') } catch { return null } },
+  set(id, v) { try { localStorage.setItem(draftKey(id), JSON.stringify(v)) } catch {} },
+  del(id) { try { localStorage.removeItem(draftKey(id)) } catch {} },
+}
+
+async function downloadPolicyDocx(id) {
+  try {
+    const res = await fetch(`/api/policy-docx/${encodeURIComponent(id)}`)
+    if (!res.ok) throw new Error((await res.json()).error)
+    const name = (res.headers.get('Content-Disposition') ?? '').match(/filename="([^"]+)"/)?.[1] ?? `${id}.docx`
+    downloadFile(name, await res.blob(), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')
+  } catch (e) { toast(`Word export failed: ${e.message}`, true) }
+}
+
+// ---------- Policy library ----------
+
+const DOC_TYPES = ['policy', 'standard', 'procedure', 'guideline']
+const TEMPLATES = {
+  policy: '## 1. Purpose\n\nWhy this policy exists and the risk it addresses.\n\n## 2. Scope\n\nWho and what this policy applies to.\n\n## 3. Roles and responsibilities\n\n| Role | Responsibility |\n| --- | --- |\n| Policy owner | Maintains this policy and reports on compliance |\n\n## 4. Policy statements\n\n1. State each requirement as a clear, testable rule.\n\n## 5. Compliance and exceptions\n\nHow compliance is monitored, how exceptions are requested and approved, and the consequences of non-compliance.\n\n## 6. Related documents\n\n- Standards and procedures that implement this policy\n\n## 7. Review\n\nThis policy is reviewed at least annually, and after significant changes or incidents.',
+  standard: '## 1. Purpose\n\nThe policy this standard supports.\n\n## 2. Scope\n\nSystems, data and people in scope.\n\n## 3. Requirements\n\n| ID | Requirement | Applies to |\n| --- | --- | --- |\n| 1 | Mandatory, measurable requirement | All systems |\n\n## 4. Exceptions\n\nHow to request a time-limited exception.',
+  procedure: '## 1. Purpose\n\nWhat this procedure achieves.\n\n## 2. Roles\n\nWho performs each step.\n\n## 3. Steps\n\n1. First step\n2. Second step\n\n## 4. Records\n\nEvidence this procedure produces and where it is kept.',
+  guideline: '## Purpose\n\nRecommended practice and the reasoning behind it.\n\n## Guidance\n\n- Recommendation',
+}
+
+async function viewPolicies() {
+  const all = await api('/api/records/policies')
+  const f = (state.filters.policies ??= { status: '', type: '', search: '' })
+  const q = f.search.toLowerCase()
+  const rows = all.filter(r => (!f.status || r.status === f.status) && (!f.type || r.type === f.type) && (!q || JSON.stringify(r).toLowerCase().includes(q)))
+  const count = s => all.filter(r => r.status === s).length
+  const search = el('input', { type: 'search', placeholder: 'Search titles, owners and content…', 'aria-label': 'Search the policy library', value: f.search, oninput: e => { f.search = e.target.value; clearTimeout(viewPolicies.t); viewPolicies.t = setTimeout(() => render().then(() => { const s = app.querySelector('input[type=search]'); s.focus(); s.setSelectionRange(s.value.length, s.value.length) }), 250) } })
+  return [
+    pageHeader('Policy library', 'Policies, standards, procedures and guidelines, with approval, review dates and version history',
+      el('a', { href: '#/imports' }, el('button', { type: 'button', tabindex: -1 }, 'Import Word or Excel')),
+      el('button', { class: 'primary', onclick: openNewDocumentDialog }, '+ New document')),
+    el('div', { class: 'stats' },
+      [['Total', all.length], ['Draft', count('draft')], ['In review', count('in_review')], ['Approved', count('approved')], ['Reviews overdue', all.filter(r => r.overdue).length]].map(([k, v]) => el('span', { class: 'stat' }, el('strong', {}, v), k))),
+    el('div', { class: 'toolbar' },
+      selectOf(['', ...DOC_TYPES], f.type, e => { f.type = e.target.value; render() }, { '': 'All types' }, { 'aria-label': 'Filter by type' }),
+      selectOf(['', 'draft', 'in_review', 'approved', 'retired'], f.status, e => { f.status = e.target.value; render() }, { '': 'All statuses' }, { 'aria-label': 'Filter by status' }),
+      search),
+    el('div', { class: 'card table-wrap' }, rows.length
+      ? el('table', {},
+          el('thead', {}, el('tr', {}, ['Document', 'Type', 'Version', 'Status', 'Words', 'Next review', 'Owner', ''].map(h => el('th', {}, h)))),
+          el('tbody', {}, rows.map(r => el('tr', {},
+            el('td', {}, el('a', { href: `#/policy/${encodeURIComponent(r.id)}`, style: { fontWeight: 600, color: 'inherit' } }, r.title),
+              el('div', { class: 'muted mono' }, r.id, r.source_file ? ` · from ${r.source_file}` : '')),
+            el('td', {}, chip(r.type ?? 'policy', 'neutral')),
+            el('td', { class: 'mono' }, r.version),
+            el('td', {}, chip(r.status, { draft: 'neutral', in_review: 'medium', approved: 'low', retired: 'neutral' }[r.status])),
+            el('td', { class: 'mono' }, r.words ?? 0),
+            el('td', {}, r.review_due ? [el('span', { class: 'mono' }, r.review_due), r.overdue ? [' ', chip('overdue', 'critical')] : null] : el('span', { class: 'muted' }, '—')),
+            el('td', {}, r.owner),
+            el('td', {}, el('div', { class: 'row-actions' },
+              el('a', { href: `#/policy/${encodeURIComponent(r.id)}` }, el('button', { type: 'button', class: 'small', tabindex: -1 }, 'Open')),
+              el('button', { type: 'button', class: 'small', onclick: () => downloadPolicyDocx(r.id) }, 'Word'),
+              deleteButton(() => attempt(() => api(`/api/records/policies/${encodeURIComponent(r.id)}`, { method: 'DELETE' }), `${r.title} deleted`))))))))
+      : el('div', { class: 'empty' }, all.length ? 'No documents match the filters.' : 'The library is empty. Create a document, import your existing Word or Excel files, or ask Claude: /grc-policy access control')),
+  ]
+}
+
+function openNewDocumentDialog() {
+  const form = document.getElementById('record-form')
+  form.replaceChildren(
+    el('h2', {}, 'New document'),
+    el('div', { class: 'form-grid' },
+      el('label', { class: 'wide' }, 'Title *', el('input', { id: 'f-title', name: 'title', required: true, maxlength: 300, placeholder: 'e.g. Access Control Policy' })),
+      el('label', {}, 'Type', selectOf(DOC_TYPES, 'policy', null, {}, { id: 'f-type', name: 'type' })),
+      el('label', {}, 'Owner', el('input', { id: 'f-owner', name: 'owner', maxlength: 300, placeholder: 'e.g. CISO' })),
+      el('label', { class: 'check wide' }, el('input', { id: 'f-template', name: 'template', type: 'checkbox', checked: true }), 'Start from the standard outline for this type')),
+    el('div', { class: 'actions' }, el('button', { value: 'cancel', formnovalidate: true }, 'Cancel'), el('button', { class: 'primary', value: 'save' }, 'Create and open')))
+  form.onsubmit = async e => {
+    if (e.submitter?.value !== 'save') return
+    e.preventDefault()
+    const v = Object.fromEntries(new FormData(form))
+    try {
+      const rec = await api('/api/records/policies', { method: 'POST', body: { title: v.title, type: v.type, owner: v.owner, body: v.template ? TEMPLATES[v.type] : '' } })
+      document.getElementById('record-dialog').close()
+      location.hash = `#/policy/${encodeURIComponent(rec.id)}`
+    } catch (err) { toast(err.message, true) }
+  }
+  document.getElementById('record-dialog').showModal()
+  form.querySelector('input').focus()
+}
+
+// ---------- Policy editor ----------
+
+const META_FIELDS = ['type', 'version', 'owner', 'status', 'approved_on', 'review_due', 'controls', 'document']
+
+async function viewPolicyEditor(id) {
+  const policy = await api(`/api/policy/${encodeURIComponent(id)}`)
+  const spec = state.modules.policies.fields
+  let saved = { md: policy.body, title: policy.title }
+  let savedAt = policy.updated_at
+
+  const doc = el('div', { class: 'doc', contenteditable: 'true', role: 'textbox', 'aria-multiline': 'true', 'aria-label': 'Document content', spellcheck: 'true', 'data-placeholder': 'Start writing, or paste from Word…' })
+  doc.append(...blocksDom(parseMarkdown(policy.body)))
+  const titleInput = el('input', { class: 'doc-title', value: policy.title, maxlength: 300, 'aria-label': 'Document title' })
+  const status = el('span', { class: 'saved' }, `Saved ${fmtTime(savedAt)}`)
+  const noteInput = el('input', { placeholder: 'What changed? (optional, kept in the history)', maxlength: 300, 'aria-label': 'Change note' })
+  const words = el('span', { class: 'muted' })
+  const metaControls = await Promise.all(META_FIELDS.map(name => fieldControl(name, spec[name], policy[name])))
+  const metaGrid = el('div', { class: 'form-grid' }, metaControls)
+  for (const lbl of metaGrid.querySelectorAll('label')) if (['f-controls', 'f-document'].includes(lbl.querySelector('input,select')?.id)) lbl.classList.add('wide')
+
+  const currentMd = () => domToMarkdown(doc)
+  const metaValue = name => {
+    const input = metaGrid.querySelector(`#f-${name}`)
+    return input.value
+  }
+  const original = name => Array.isArray(policy[name]) ? policy[name].join(', ') : String(policy[name] ?? '')
+  const metaChanges = () => Object.fromEntries(META_FIELDS.filter(n => metaValue(n).trim() !== original(n)).map(n => [n, metaValue(n)]))
+  const isDirty = () => currentMd() !== saved.md || titleInput.value.trim() !== saved.title || Object.keys(metaChanges()).length > 0
+
+  const refreshStatus = () => {
+    const md = currentMd()
+    words.textContent = `${wordCount(md)} words`
+    const dirty = isDirty()
+    status.className = dirty ? 'dirty' : 'saved'
+    status.textContent = dirty ? 'Unsaved changes' : `Saved ${fmtTime(savedAt)}`
+    if (dirty) draftStore.set(id, { md, title: titleInput.value, at: new Date().toISOString(), base: saved.md })
+    else draftStore.del(id)
+  }
+  let pending
+  const schedule = () => { clearTimeout(pending); pending = setTimeout(refreshStatus, 300) }
+
+  const save = async (extra = {}) => {
+    const body = { ...metaChanges(), ...extra }
+    const md = currentMd()
+    if (md !== saved.md) body.body = md
+    if (titleInput.value.trim() !== saved.title) body.title = titleInput.value
+    if (noteInput.value.trim()) body.change_note = noteInput.value.trim()
+    if (!Object.keys(body).length) { toast('Nothing to save'); return true }
+    try {
+      await api(`/api/records/policies/${encodeURIComponent(id)}`, { method: 'PATCH', body })
+      draftStore.del(id)
+      state.leaveGuard = null
+      toast('Saved')
+      render()
+      return true
+    } catch (e) { toast(e.message, true); return false }
+  }
+  state.leaveGuard = isDirty
+  state.saveCurrent = save
+  state.discardCurrent = () => draftStore.del(id)
+
+  // Restore an unsaved draft kept in this browser.
+  const draft = draftStore.get(id)
+  const draftBanner = draft && draft.base === policy.body && (draft.md !== policy.body || draft.title !== policy.title)
+    ? el('div', { class: 'notice' }, `There are unsaved changes from ${fmtTime(draft.at)} in this browser.`,
+        el('button', { type: 'button', class: 'small primary', onclick: e => { doc.replaceChildren(...blocksDom(parseMarkdown(draft.md))); titleInput.value = draft.title; e.target.closest('.notice').remove(); refreshStatus() } }, 'Restore them'),
+        el('button', { type: 'button', class: 'small', onclick: e => { draftStore.del(id); e.target.closest('.notice').remove() } }, 'Discard'))
+    : null
+  if (draft && !draftBanner) draftStore.del(id)
+
+  // ----- Toolbar -----
+  let range = null
+  const inDoc = n => n && doc.contains(n.nodeType === 1 ? n : n.parentNode)
+  document.onselectionchange = () => {
+    const s = getSelection()
+    if (s.rangeCount && inDoc(s.anchorNode)) { range = s.getRangeAt(0).cloneRange(); updateToolbar() }
+  }
+  // Commands act on the live selection; the saved range is only used when focus has left the document
+  // (for example after choosing a paragraph style or closing the link dialog).
+  const liveInDoc = () => { const s = getSelection(); return s.rangeCount && inDoc(s.anchorNode) }
+  const restore = () => {
+    if (liveInDoc()) return
+    doc.focus()
+    if (range) { const s = getSelection(); s.removeAllRanges(); s.addRange(range) }
+  }
+  const cmd = (name, value = null) => { restore(); document.execCommand(name, false, value); schedule(); updateToolbar() }
+  const anchorEl = () => {
+    const n = liveInDoc() ? getSelection().getRangeAt(0).startContainer : range?.startContainer
+    return n ? (n.nodeType === 1 ? n : n.parentElement) : null
+  }
+  const closestIn = sel => { const e = anchorEl()?.closest(sel); return e && doc.contains(e) ? e : null }
+
+  const btn = (labelText, title, onclick, attrs = {}) => el('button', { type: 'button', title, 'aria-label': title, onmousedown: e => e.preventDefault(), onclick, ...attrs }, labelText)
+  const blockSel = selectOf(['p', 'h1', 'h2', 'h3', 'h4', 'blockquote'], 'p', e => cmd('formatBlock', `<${e.target.value}>`), { p: 'Paragraph', h1: 'Heading 1', h2: 'Heading 2', h3: 'Heading 3', h4: 'Heading 4', blockquote: 'Quote' }, { 'aria-label': 'Paragraph style', onmousedown: () => {} })
+  const bBtn = btn(el('strong', {}, 'B'), 'Bold (Ctrl+B)', () => cmd('bold'))
+  const iBtn = btn(el('em', {}, 'I'), 'Italic (Ctrl+I)', () => cmd('italic'))
+  const ulBtn = btn('• List', 'Bulleted list', () => cmd('insertUnorderedList'))
+  const olBtn = btn('1. List', 'Numbered list', () => cmd('insertOrderedList'))
+  const inBtn = btn('→', 'Indent list item (Tab)', () => closestIn('li') && cmd('indent'))
+  const outBtn = btn('←', 'Outdent list item (Shift+Tab)', () => closestIn('li') && cmd('outdent'))
+  const linkBtn = btn('Link', 'Insert or edit link', () => openLinkDialog())
+  const tableBtn = btn('Table', 'Insert table', () => {
+    const t = el('table', { 'data-new': '1' }, el('thead', {}, el('tr', {}, ['Heading', 'Heading', 'Heading'].map(h => el('th', {}, h)))), el('tbody', {}, [0, 1].map(() => el('tr', {}, [0, 1, 2].map(() => withBr(el('td')))))))
+    // Inserted as DOM rather than with insertHTML: browsers split tables apart when the caret sits in a paragraph or list.
+    const after = el('p', {}, el('br'))
+    let top = anchorEl()
+    while (top && top.parentNode !== doc) top = top.parentNode
+    if (!top) doc.append(t, after)
+    else if (top.tagName === 'P' && !top.textContent.trim()) top.replaceWith(t, after)
+    else top.after(t, after)
+    schedule()
+    const inserted = doc.querySelector('table[data-new]')
+    if (inserted) {
+      inserted.removeAttribute('data-new')
+      doc.focus()
+      const first = inserted.querySelector('tbody td') ?? inserted.querySelector('td,th')
+      const r = document.createRange()
+      r.setStart(first, 0)
+      r.collapse(true)
+      const s = getSelection(); s.removeAllRanges(); s.addRange(r)
+      range = r.cloneRange()
+      updateToolbar()
+    }
+  })
+  const tableOp = fn => () => { const c = closestIn('td,th'); if (!c) return; fn(c, c.closest('table')); schedule(); updateToolbar() }
+  const addRow = btn('+ Row', 'Add a row below', tableOp(c => {
+    const tr = c.parentElement
+    const row = el('tr', {}, [...tr.cells].map(() => withBr(el('td'))))
+    if (tr.parentElement.tagName === 'THEAD') { const t = c.closest('table'); (t.tBodies[0] ?? t.appendChild(el('tbody'))).prepend(row) } else tr.after(row)
+  }))
+  const addCol = btn('+ Col', 'Add a column to the right', tableOp((c, t) => { const i = c.cellIndex; for (const r of t.rows) r.cells[Math.min(i, r.cells.length - 1)].after(withBr(el(r.parentElement.tagName === 'THEAD' ? 'th' : 'td'))) }))
+  const delRow = btn('− Row', 'Delete this row', tableOp((c, t) => { if (t.rows.length <= 1) t.remove(); else c.parentElement.remove() }))
+  const delCol = btn('− Col', 'Delete this column', tableOp((c, t) => { const i = c.cellIndex; if (t.rows[0].cells.length <= 1) t.remove(); else for (const r of [...t.rows]) r.cells[i]?.remove() }))
+  const tableTools = [addRow, addCol, delRow, delCol]
+
+  function updateToolbar() {
+    const block = closestIn('h1,h2,h3,h4,blockquote,p,li')
+    const tag = block?.tagName.toLowerCase()
+    blockSel.value = ['h1', 'h2', 'h3', 'h4', 'blockquote'].includes(tag) ? tag : 'p'
+    bBtn.setAttribute('aria-pressed', String(document.queryCommandState('bold')))
+    iBtn.setAttribute('aria-pressed', String(document.queryCommandState('italic')))
+    ulBtn.setAttribute('aria-pressed', String(Boolean(closestIn('ul'))))
+    olBtn.setAttribute('aria-pressed', String(Boolean(closestIn('ol'))))
+    const inList = Boolean(closestIn('li'))
+    inBtn.disabled = outBtn.disabled = !inList
+    const inTable = Boolean(closestIn('td,th'))
+    for (const b of tableTools) b.disabled = !inTable
+  }
+
+  function openLinkDialog() {
+    const current = closestIn('a')
+    const body = document.getElementById('aux-body')
+    const dlg = document.getElementById('aux-dialog')
+    const url = el('input', { id: 'link-url', type: 'url', value: current?.getAttribute('href') ?? 'https://', placeholder: 'https://…' })
+    body.replaceChildren(el('h2', {}, current ? 'Edit link' : 'Insert link'),
+      el('label', {}, 'Address (https:// or mailto:)', url),
+      el('div', { class: 'actions' },
+        current ? el('button', { type: 'button', onclick: () => { dlg.close(); cmd('unlink') } }, 'Remove link') : null,
+        el('button', { type: 'button', onclick: () => dlg.close() }, 'Cancel'),
+        el('button', { type: 'button', class: 'primary', onclick: () => {
+          const href = safeHref(url.value)
+          if (!href || href === 'https://') return toast('Enter a full https:// or mailto: address', true)
+          dlg.close()
+          if (range?.collapsed && !current) cmd('insertHTML', el('div', {}, el('a', { href }, href)).innerHTML)
+          else cmd('createLink', href)
+        } }, 'Apply')))
+    dlg.showModal()
+    url.select()
+  }
+
+  doc.addEventListener('input', schedule)
+  titleInput.addEventListener('input', schedule)
+  metaGrid.addEventListener('input', schedule)
+  metaGrid.addEventListener('change', schedule)
+  doc.addEventListener('keydown', e => {
+    if (e.key === 'Tab' && closestIn('li')) { e.preventDefault(); cmd(e.shiftKey ? 'outdent' : 'indent') }
+  })
+  doc.addEventListener('paste', e => {
+    e.preventDefault()
+    const html = e.clipboardData.getData('text/html')
+    const text = e.clipboardData.getData('text/plain')
+    let blocks
+    if (html) blocks = domToBlocks(new DOMParser().parseFromString(html, 'text/html').body)
+    else if (/^(#{1,6} |[-*+] |\d+[.)] |\|.*\|)/m.test(text)) blocks = parseMarkdown(text)
+    else blocks = text.split(/\n{2,}/).map(p => ({ type: 'para', inline: [{ type: 'text', text: p.replace(/\s*\n\s*/g, ' ') }] }))
+    if (!blocks.length) return
+    const holder = el('div')
+    if (blocks.length === 1 && blocks[0].type === 'para') holder.append(...inlineDom(blocks[0].inline))
+    else holder.append(...blocksDom(blocks))
+    cmd('insertHTML', holder.innerHTML)
+  })
+  doc.addEventListener('drop', e => { e.preventDefault(); toast('Copy and paste content into the document instead of dragging it', true) })
+  try { document.execCommand('defaultParagraphSeparator', false, 'p') } catch {}
+
+  const keyHandler = e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && document.body.contains(doc)) { e.preventDefault(); save() }
+  }
+  document.onkeydown = keyHandler
+
+  // ----- Workflow -----
+  const go = (labelText, patch, cls) => el('button', { type: 'button', class: cls ?? 'small', onclick: () => save(patch) }, labelText)
+  const workflow = {
+    draft: [go('Submit for review', { status: 'in_review' }, 'small primary')],
+    in_review: [go('Approve', { status: 'approved', approved_on: today() }, 'small primary'), go('Back to draft', { status: 'draft' })],
+    approved: [go('Start a revision', { status: 'draft' }), go('Retire', { status: 'retired' })],
+    retired: [go('Reinstate as draft', { status: 'draft' })],
+  }[policy.status] ?? []
+
+  const versions = policy.versions.length
+    ? el('ul', { class: 'versions' }, policy.versions.map(v => el('li', {}, el('button', { type: 'button', onclick: () => openVersion(v) },
+        el('span', {}, el('strong', {}, `v${v.version}`), ` · ${v.note}`),
+        el('span', { class: 'muted', style: { fontSize: '12px' } }, `${fmtTime(v.saved_at)} · ${v.words} words`)))))
+    : el('p', { class: 'muted' }, 'No saved versions yet.')
+
+  async function openVersion(meta) {
+    const v = await api(`/api/policy-version/${encodeURIComponent(id)}/${encodeURIComponent(meta.id)}`)
+    const body = document.getElementById('aux-body')
+    const dlg = document.getElementById('aux-dialog')
+    const pane = el('div')
+    const show = mode => {
+      tabs.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.mode === mode)))
+      pane.replaceChildren(mode === 'diff' ? diffView(v.body, currentMd()) : el('div', { class: 'card md-scroll' }, renderMarkdown(v.body)))
+    }
+    const tabs = el('div', { class: 'tabs', role: 'tablist' },
+      el('button', { type: 'button', role: 'tab', 'data-mode': 'diff', onclick: () => show('diff') }, 'Changes since this version'),
+      el('button', { type: 'button', role: 'tab', 'data-mode': 'full', onclick: () => show('full') }, 'Full text'))
+    const dirty = isDirty()
+    body.replaceChildren(
+      el('h2', {}, `Version ${v.version} · ${fmtTime(v.saved_at)}`),
+      el('p', { class: 'muted', style: { margin: 0 } }, `${v.note} · ${v.words} words. Red lines were removed after this version and green lines were added.`),
+      tabs, pane,
+      el('div', { class: 'actions' },
+        dirty ? el('span', { class: 'dirty' }, 'Save or discard your changes before restoring.') : null,
+        el('button', { type: 'button', onclick: () => dlg.close() }, 'Close'),
+        el('button', { type: 'button', class: 'primary', disabled: dirty, onclick: async () => {
+          try { await api(`/api/policy-restore/${encodeURIComponent(id)}/${encodeURIComponent(v.id)}`, { method: 'POST', body: {} }); dlg.close(); toast(`Restored version ${v.version}`); render() } catch (e) { toast(e.message, true) }
+        } }, 'Restore this version')))
+    show('diff')
+    dlg.showModal()
+  }
+
+  refreshStatus()
+  setTimeout(updateToolbar)
+  return [
+    el('div', { class: 'toolbar', style: { justifyContent: 'space-between' } },
+      el('a', { href: '#/policies' }, '← Policy library'),
+      el('div', { class: 'savebar' }, status, words)),
+    draftBanner,
+    el('div', { class: 'editor-layout' },
+      el('div', {},
+        el('div', { style: { marginBottom: '10px' } }, titleInput,
+          el('div', { class: 'muted mono', style: { fontSize: '12px' } }, policy.id, policy.source_file ? ` · imported from ${policy.source_file}` : '')),
+        el('div', { class: 'card editor-card' },
+          el('div', { class: 'etb', role: 'toolbar', 'aria-label': 'Formatting' },
+            blockSel, el('span', { class: 'sep' }), bBtn, iBtn, el('span', { class: 'sep' }), ulBtn, olBtn, outBtn, inBtn,
+            el('span', { class: 'sep' }), linkBtn, tableBtn, ...tableTools, el('span', { class: 'sep' }),
+            btn('—', 'Horizontal line', () => cmd('insertHorizontalRule')),
+            btn('Clear', 'Clear formatting', () => { cmd('removeFormat'); cmd('formatBlock', '<p>') }),
+            btn('↶', 'Undo (Ctrl+Z)', () => cmd('undo')), btn('↷', 'Redo (Ctrl+Shift+Z)', () => cmd('redo'))),
+          doc)),
+      el('div', { class: 'side' },
+        el('div', { class: 'card' },
+          el('div', { class: 'savebar', style: { marginBottom: '10px' } }, noteInput),
+          el('div', { class: 'savebar' },
+            el('button', { type: 'button', class: 'primary', onclick: () => save() }, 'Save'),
+            el('button', { type: 'button', onclick: () => downloadPolicyDocx(id) }, 'Export to Word'),
+            el('button', { type: 'button', onclick: () => downloadFile(`${policy.title.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || id}.md`, currentMd(), 'text/markdown') }, '.md'))),
+        el('div', { class: 'card' }, el('h2', {}, 'Approval'),
+          el('p', { style: { margin: '0 0 10px' } }, chip(policy.status, { draft: 'neutral', in_review: 'medium', approved: 'low', retired: 'neutral' }[policy.status]),
+            policy.approved_on ? el('span', { class: 'muted' }, ` approved ${policy.approved_on}`) : null),
+          el('div', { class: 'savebar' }, workflow),
+          el('p', { class: 'muted', style: { fontSize: '12px', margin: '10px 0 0' } }, 'Approving sets today as the approval date and the next review one year later. Pending edits are saved first.')),
+        el('div', { class: 'card' }, el('h2', {}, 'Details'), metaGrid),
+        el('div', { class: 'card' }, el('h2', {}, `Version history (${policy.versions.length})`), versions))),
+  ]
+}
+
+// ---------- Imports ----------
+
+const KIND_LABEL = { docx: 'Word', xlsx: 'Excel', csv: 'CSV' }
+const IMPORT_CHIP = { parsed: 'medium', queued: 'high', done: 'low', dismissed: 'neutral' }
+const IMPORT_STATUS = { parsed: 'needs review', queued: 'queued for AI', done: 'done', dismissed: 'dismissed' }
+
+async function fileToBase64(file) {
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  let s = ''
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+  return btoa(s)
+}
+
+async function uploadFiles(files) {
+  let last = null
+  for (const file of files) {
+    if (!/\.(docx|xlsx|csv)$/i.test(file.name)) { toast(`${file.name}: only .docx, .xlsx and .csv files can be imported`, true); continue }
+    if (file.size > 10 * 1024 * 1024) { toast(`${file.name} is larger than 10 MB`, true); continue }
+    try {
+      toast(`Reading ${file.name}…`)
+      last = await api('/api/imports', { method: 'POST', body: { file_name: file.name, data: await fileToBase64(file) } })
+      toast(`${file.name} imported: ${last.summary}`)
+    } catch (e) { toast(`${file.name}: ${e.message}`, true) }
+  }
+  if (last && files.length === 1) location.hash = `#/import/${encodeURIComponent(last.id)}`
+  else render()
+}
+
+function resultLinks(result) {
+  if (!result) return null
+  return [
+    ...(result.policies ?? []).map(pid => el('a', { href: `#/policy/${encodeURIComponent(pid)}`, style: { marginRight: '8px' } }, pid)),
+    result.framework ? el('a', { href: '#/controls', onclick: () => { state.framework = result.framework } }, `Framework ${result.framework}`) : null,
+  ]
+}
+
+async function viewImports() {
+  const list = await api('/api/imports')
+  const input = el('input', { type: 'file', id: 'import-file', multiple: true, accept: '.docx,.xlsx,.csv,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv', onchange: e => uploadFiles([...e.target.files]) })
+  const drop = el('label', { class: 'drop', for: 'import-file' },
+    input,
+    el('strong', {}, 'Drop Word or Excel files here, or click to choose'),
+    el('span', { class: 'muted' }, 'Word (.docx), Excel (.xlsx) or CSV, up to 10 MB each. Files are read on this machine and are not uploaded anywhere else.'))
+  drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over') })
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'))
+  drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); uploadFiles([...e.dataTransfer.files]) })
+  const queued = list.filter(x => x.status === 'queued').length
+  return [
+    pageHeader('Imports', 'Bring existing policies, standards and control catalogues into Noetix GRC'),
+    queued ? el('div', { class: 'notice' }, el('span', {}, `${queued} file(s) are waiting for the AI worker. In Claude Code, run `, el('code', {}, '/grc-import'), ' to process them.')) : null,
+    el('div', { style: { marginBottom: '16px' } }, drop),
+    el('div', { class: 'card table-wrap' }, el('h2', {}, 'Imported files'),
+      list.length
+        ? el('table', {}, el('thead', {}, el('tr', {}, ['File', 'Type', 'Contents', 'Status', 'Imported', 'Result', ''].map(h => el('th', {}, h)))),
+            el('tbody', {}, list.map(x => el('tr', {},
+              el('td', {}, el('a', { href: `#/import/${encodeURIComponent(x.id)}`, style: { fontWeight: 600, color: 'inherit' } }, x.file_name), el('div', { class: 'muted mono' }, x.id)),
+              el('td', {}, chip(KIND_LABEL[x.kind] ?? x.kind, 'neutral')),
+              el('td', { class: 'muted' }, x.summary),
+              el('td', {}, chip(IMPORT_STATUS[x.status], IMPORT_CHIP[x.status])),
+              el('td', { class: 'mono' }, fmtTime(x.created_at)),
+              el('td', {}, resultLinks(x.result) ?? el('span', { class: 'muted' }, '—')),
+              el('td', {}, el('div', { class: 'row-actions' },
+                el('a', { href: `#/import/${encodeURIComponent(x.id)}` }, el('button', { type: 'button', class: 'small', tabindex: -1 }, 'Open')),
+                deleteButton(() => attempt(() => api(`/api/imports/${encodeURIComponent(x.id)}`, { method: 'DELETE' }), `${x.file_name} removed`))))))))
+        : el('div', { class: 'empty' }, 'Nothing imported yet.')),
+  ]
+}
+
+const guessColumn = (headers, patterns, not = []) => {
+  for (const p of patterns) {
+    const i = headers.findIndex((h, n) => !not.includes(n) && p.test(String(h).trim()))
+    if (i >= 0) return i
+  }
+  return -1
+}
+
+function sheetTable(sheet, limit = 40) {
+  if (!sheet.rows.length) return el('div', { class: 'empty' }, 'This sheet is empty.')
+  const [head, ...rest] = sheet.rows
+  return el('div', { class: 'table-wrap md-scroll' }, el('table', { class: 'sheet-table' },
+    el('thead', {}, el('tr', {}, el('th', {}, '#'), head.map((h, i) => el('th', { title: h }, `${i}: ${h || '—'}`)))),
+    el('tbody', {}, rest.slice(0, limit).map((r, n) => el('tr', {}, el('td', { class: 'muted mono' }, n + 2), r.map(c => el('td', { title: c }, c)))))),
+    rest.length > limit ? el('p', { class: 'muted' }, `Showing ${limit} of ${rest.length} rows.`) : null)
+}
+
+async function viewImport(id) {
+  const rec = await api(`/api/imports/${encodeURIComponent(id)}`)
+  const action = async (body, done) => {
+    try {
+      const out = await api(`/api/import-action/${encodeURIComponent(id)}`, { method: 'POST', body })
+      if (body.action === 'framework') state.frameworks = []
+      toast(done(out))
+      if (body.action === 'policy') location.hash = `#/policy/${encodeURIComponent(out.id)}`
+      else render()
+    } catch (e) { toast(e.message, true) }
+  }
+  const slug = String(rec.title).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'custom-framework'
+  const builtin = new Set(state.frameworks.filter(f => !f.custom).map(f => f.key))
+
+  const libraryForm = sheetIndex => {
+    const form = el('form', {},
+      el('label', {}, 'Title', el('input', { name: 'title', value: rec.title, maxlength: 300, required: true })),
+      el('div', { class: 'row form-grid' },
+        el('label', {}, 'Type', selectOf(DOC_TYPES, /standard/i.test(rec.title) ? 'standard' : /procedure/i.test(rec.title) ? 'procedure' : 'policy', null, {}, { name: 'type' })),
+        el('label', {}, 'Owner', el('input', { name: 'owner', maxlength: 300 }))),
+      el('button', { class: 'primary' }, 'Create draft and open the editor'))
+    form.onsubmit = e => { e.preventDefault(); const v = Object.fromEntries(new FormData(form)); action({ action: 'policy', ...v, sheet: sheetIndex?.() }, out => `Created ${out.id}`) }
+    return form
+  }
+
+  const aiCard = el('div', { class: 'card' }, el('h2', {}, 'Ask the AI worker'),
+    el('p', { class: 'muted', style: { margin: '0 0 10px' } }, rec.kind === 'docx'
+      ? 'Claude reads the document, decides whether it is a policy, standard or procedure (or several), fills in owner, version and dates from the document control table, maps sections to controls, and lists missing sections and gaps.'
+      : 'Claude works out whether the sheet is a control catalogue or a register, builds a framework with cleaned titles and domains so it maps to the built-in frameworks, or turns it into library documents.'),
+    rec.status === 'queued'
+      ? el('div', {}, el('p', {}, 'Queued. In Claude Code, run ', el('code', {}, '/grc-import'), ' to process it.'), el('button', { type: 'button', class: 'small', onclick: () => action({ action: 'reopen' }, () => 'Removed from the queue') }, 'Remove from queue'))
+      : (() => {
+          const notes = el('textarea', { rows: 3, maxlength: 2000, placeholder: 'Instructions (optional), e.g. "split into one policy per section, owner is the CISO"', 'aria-label': 'Instructions for the AI worker' })
+          return el('div', { style: { display: 'grid', gap: '8px' } }, notes, el('button', { type: 'button', onclick: () => action({ action: 'queue', notes: notes.value }, () => 'Queued for the AI worker. Run /grc-import in Claude Code.') }, 'Queue for the AI worker'))
+        })())
+
+  let main, side
+  if (rec.kind === 'docx') {
+    const s = rec.content.stats
+    main = el('div', { class: 'card' }, el('h2', {}, 'Preview'),
+      s.images ? el('div', { class: 'notice' }, `${s.images} image(s) in the document were not imported. Add them as links or attachments if they matter.`) : null,
+      s.truncated ? el('div', { class: 'notice' }, 'The document was very long and has been shortened.') : null,
+      el('div', { class: 'md-scroll' }, renderMarkdown(rec.content.markdown)))
+    side = [el('div', { class: 'card' }, el('h2', {}, 'Add to the policy library'), libraryForm()), aiCard]
+  } else {
+    const sheets = rec.content.sheets
+    let current = Math.max(0, sheets.findIndex(x => !x.hidden))
+    const pane = el('div')
+    const fwCard = el('div', { class: 'card' })
+    const docCard = el('div', { class: 'card' })
+    const tabs = el('div', { class: 'tabs', role: 'tablist' }, sheets.map((x, i) => el('button', { type: 'button', role: 'tab', 'data-i': i, onclick: () => pick(i) }, x.name, x.hidden ? ' (hidden)' : '', el('span', { class: 'muted' }, ` · ${Math.max(0, x.rows.length - 1)}`))))
+    const pick = i => {
+      current = i
+      tabs.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(Number(b.dataset.i) === i)))
+      const sheet = sheets[i]
+      pane.replaceChildren(sheetTable(sheet))
+      const headers = sheet.rows[0] ?? []
+      const cols = headers.map((h, n) => String(n))
+      const colLabels = Object.fromEntries(headers.map((h, n) => [String(n), `${n}: ${h || '(empty)'}`]))
+      const idGuess = guessColumn(headers, [/^(id|ref\.?|reference|no\.?|#|number|clause|article|section)$/i, /\b(id|ref|no)\b/i, /control|requirement/i])
+      const titleGuess = guessColumn(headers, [/^(title|name|control( name| title)?|requirement( title)?|heading|short (name|title))$/i, /title|name/i, /requirement|control/i], [idGuess])
+      const descGuess = guessColumn(headers, [/^(description|requirement text|details?|text|guidance|statement|objective)$/i, /desc|detail|text|statement|guidance/i], [idGuess, titleGuess])
+      const domGuess = guessColumn(headers, [/^(domain|category|family|theme|area|topic)s?$/i], [idGuess, titleGuess, descGuess])
+      const colSel = (name, guess, optional) => selectOf([...(optional ? [''] : []), ...cols], guess >= 0 ? String(guess) : (optional ? '' : '0'), null, { '': '— none —', ...colLabels }, { name })
+      const form = el('form', {},
+        el('div', { class: 'row form-grid' },
+          el('label', {}, 'Framework key', el('input', { name: 'key', value: builtin.has(slug) ? `${slug}-custom` : slug, required: true, pattern: '[a-z0-9][a-z0-9\\-]{1,39}', title: 'Lowercase letters, digits and hyphens' })),
+          el('label', {}, 'Name', el('input', { name: 'name', value: rec.title, required: true, maxlength: 300 })),
+          el('label', {}, 'ID column', colSel('id_column', idGuess)),
+          el('label', {}, 'Title column', colSel('title_column', titleGuess)),
+          el('label', {}, 'Description column', colSel('description_column', descGuess, true)),
+          el('label', {}, 'Domain column', colSel('domain_column', domGuess, true))),
+        el('label', { class: 'check' }, el('input', { type: 'checkbox', name: 'header', checked: true }), 'The first row holds column names'),
+        el('button', { class: 'primary' }, 'Create framework'))
+      form.onsubmit = e => {
+        e.preventDefault()
+        const v = Object.fromEntries(new FormData(form))
+        const num = x => (x === '' || x === undefined ? undefined : Number(x))
+        action({ action: 'framework', sheet: current, key: v.key, name: v.name, id_column: num(v.id_column), title_column: num(v.title_column), description_column: num(v.description_column), domain_column: num(v.domain_column), header: Boolean(v.header) },
+          out => `Created framework ${out.key} with ${out.controls} controls${out.skipped_rows ? ` (${out.skipped_rows} rows without an id or title skipped)` : ''}`)
+      }
+      fwCard.replaceChildren(el('h2', {}, 'Create a control framework'),
+        el('p', { class: 'muted', style: { margin: '0 0 10px' } }, 'Each row becomes a control you can assess on the Controls page. Domain names such as “access” or “Incident response” link it to the built-in frameworks.'), form)
+      docCard.replaceChildren(el('h2', {}, 'Add to the library as a table'), libraryForm(() => current))
+    }
+    main = el('div', { class: 'card' }, el('h2', {}, 'Sheets'), tabs, pane)
+    side = [fwCard, docCard, aiCard]
+    pick(current)
+  }
+
+  return [
+    el('div', { class: 'toolbar' }, el('a', { href: '#/imports' }, '← Imports')),
+    pageHeader(rec.file_name, `${KIND_LABEL[rec.kind]} · ${rec.summary} · imported ${fmtTime(rec.created_at)}`,
+      chip(IMPORT_STATUS[rec.status], IMPORT_CHIP[rec.status]),
+      rec.status !== 'dismissed' && rec.status !== 'done' ? el('button', { type: 'button', class: 'small', onclick: () => action({ action: 'dismiss' }, () => 'Dismissed') }, 'Dismiss') : el('button', { type: 'button', class: 'small', onclick: () => action({ action: 'reopen' }, () => 'Reopened') }, 'Reopen'),
+      deleteButton(async () => { try { await api(`/api/imports/${encodeURIComponent(id)}`, { method: 'DELETE' }); toast('Import removed'); location.hash = '#/imports' } catch (e) { toast(e.message, true) } })),
+    rec.result ? el('div', { class: 'notice info' }, el('strong', {}, 'Created: '), resultLinks(rec.result)) : null,
+    rec.notes ? el('div', { class: 'card', style: { marginBottom: '16px' } }, el('h2', {}, rec.status === 'queued' ? 'Instructions for the AI worker' : 'Notes'), renderMarkdown(rec.notes)) : null,
+    el('div', { class: 'import-layout' }, main, el('div', { class: 'stack-cards' }, side)),
+  ]
 }
 
 // ---------- Board report ----------
@@ -576,23 +1399,49 @@ riskForm.addEventListener('submit', async e => {
 
 // ---------- Router ----------
 
-const views = { dashboard: viewDashboard, calendar: viewCalendar, risks: viewRisks, controls: viewControls, report: viewReport, data: viewData }
+const views = { dashboard: viewDashboard, calendar: viewCalendar, risks: viewRisks, controls: viewControls, report: viewReport, data: viewData, policies: viewPolicies, imports: viewImports }
+const NAV_PARENT = { policy: 'policies', import: 'imports' }
 
 async function render() {
-  const view = location.hash.replace('#/', '') || 'dashboard'
-  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('active', a.dataset.view === view))
+  const [view = 'dashboard', rawParam] = location.hash.replace(/^#\/?/, '').split('/')
+  const param = rawParam && decodeURIComponent(rawParam)
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('active', a.dataset.view === (NAV_PARENT[view] ?? view)))
+  state.leaveGuard = null
+  state.saveCurrent = null
+  state.discardCurrent = null
+  document.onselectionchange = null
+  document.onkeydown = null
   try {
     if (!state.frameworks.length) {
       const [fw, modules] = await Promise.all([api('/api/frameworks'), api('/api/modules')])
       Object.assign(state, fw, { modules })
+      if (!state.frameworks.some(f => f.key === state.framework)) state.framework = 'nist-csf-2'
     }
-    const build = views[view] ?? (state.modules[view] ? () => viewModule(view) : viewDashboard)
-    app.replaceChildren(...(await build()).flat())
+    const build = view === 'policy' ? () => viewPolicyEditor(param)
+      : view === 'import' ? () => viewImport(param)
+      : views[view] ?? (state.modules[view] ? () => viewModule(view) : viewDashboard)
+    app.replaceChildren(...(await build()).flat(Infinity).filter(Boolean))
   } catch (e) {
-    app.replaceChildren(el('div', { class: 'card empty' }, `Could not load data: ${e.message}`))
+    app.replaceChildren(el('div', { class: 'card empty' }, `Could not load: ${e.message}`))
   }
+  api('/api/imports').then(list => {
+    const n = list.filter(x => ['parsed', 'queued'].includes(x.status)).length
+    const badge = document.getElementById('imports-badge')
+    badge.hidden = !n
+    badge.textContent = n
+  }, () => {})
 }
-window.addEventListener('hashchange', () => { render(); app.focus() })
+window.addEventListener('hashchange', () => {
+  if (state.leaveGuard?.()) {
+    const target = location.hash
+    history.replaceState(null, '', currentHash || '#/dashboard')
+    confirmLeave(target)
+    return
+  }
+  currentHash = location.hash
+  render()
+  app.focus()
+})
 render()
 </script>
 </body>

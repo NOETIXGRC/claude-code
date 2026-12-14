@@ -5,7 +5,8 @@
 // builds its tables and forms from it.
 //
 // Field types: string, text, enum, int, bool, date (YYYY-MM-DD), list (of strings),
-// controls (list of "framework:control" references), ref (id of a record in another module).
+// controls (list of "framework:control" references), ref (id of a record in another module),
+// markdown (a long document; left out of list results).
 //
 // statusField/doneStatuses mark a record as finished; dueField is the date that drives
 // overdue flags and the compliance calendar (only while dueStatuses apply, if given).
@@ -81,22 +82,28 @@ export const MODULES = {
     label: 'Policies',
     singular: 'policy',
     prefix: 'POL',
-    description: 'Policy register with approval and review tracking',
+    description: 'Policy library: policies, standards, procedures and guidelines with their full text, approval, review dates and version history',
     fields: {
-      title: { type: 'string', label: 'Policy title', required: true },
-      version: { type: 'string', label: 'Version', default: '1.0' },
+      title: { type: 'string', label: 'Title', required: true },
+      type: { type: 'enum', label: 'Document type', values: ['policy', 'standard', 'procedure', 'guideline'], default: 'policy' },
+      version: { type: 'string', label: 'Version', default: '0.1' },
       owner: { type: 'string', label: 'Owner', default: 'unassigned' },
       status: { type: 'enum', label: 'Status', values: ['draft', 'in_review', 'approved', 'retired'], default: 'draft' },
       approved_on: { type: 'date', label: 'Approved on' },
       review_due: { type: 'date', label: 'Next review due', hint: 'defaults to one year after approval' },
       controls: { type: 'controls', label: 'Mapped controls', hint: 'e.g. iso-27001-2022:5.1, nis2:21.2(a)' },
-      document: { type: 'string', label: 'Document link or path' },
+      body: { type: 'markdown', label: 'Content', hint: 'the full document in Markdown; every change is kept in the version history' },
+      document: { type: 'string', label: 'External link or path' },
+      source_file: { type: 'string', label: 'Imported from' },
+    },
+    updateOnly: {
+      change_note: { type: 'string', label: 'Change note', hint: 'recorded in the version history when the content changes' },
     },
     statusField: 'status',
     doneStatuses: ['retired'],
     dueField: 'review_due',
     dueLabel: 'Policy review',
-    columns: ['title', 'version', 'status', 'approved_on', 'review_due', 'owner'],
+    columns: ['title', 'type', 'version', 'status', 'review_due', 'owner'],
   },
 
   actions: {

@@ -8,7 +8,7 @@
     {
       "name": "noetix-grc",
       "source": "./noetix-grc",
-      "description": "GRC and vCISO toolkit for Claude Code: risk register, 8 frameworks incl. NIS2, DORA and PCI DSS, incidents, audits, policies, actions, compliance calendar and board reporting."
+      "description": "GRC and vCISO toolkit for Claude Code: risk register, 8 frameworks incl. NIS2, DORA and PCI DSS plus custom ones, policy library and editor, Word/Excel import, incidents, audits, actions, compliance calendar and board reporting."
     }
   ]
 }

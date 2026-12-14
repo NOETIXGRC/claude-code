@@ -24,4 +24,12 @@ description: Draft clear, auditable information security policies and standards 
 ## Common policy set
 Information security (top level), acceptable use, access control, cryptography, asset management and data classification, incident response, business continuity and disaster recovery, backup, vulnerability and patch management, secure development, supplier security, HR security, physical security, logging and monitoring, privacy, and AI use (increasingly asked about by customers).
 
-Write files to `policies/` and recommend legal review for jurisdiction-specific obligations.
+## Where policies live
+- The **policy library** is the system of record. Create a document with `grc_policy_add`, setting `body` to the full Markdown, `type`, `owner`, `version: 0.1`, `status: draft` and the mapped `controls`.
+- Revise it with `grc_policy_update`, passing `body` and a `change_note`. Every content change is kept in the version history (`grc_policy_get`), and `grc_policy_restore` rolls back.
+- The approval workflow is draft → in_review → approved. Approval sets `approved_on`, and the next review then defaults to one year later.
+- Users edit documents in the web UI's editor (`/grc-ui`, Policy library). It handles headings, lists, tables, bold, italic and links, so keep to that Markdown.
+- For a Word copy, use `grc_policy_export_docx`. If the user wants files in the repository, also write them to `policies/`.
+- To bring in existing documents, use `/grc-import`.
+
+Recommend legal review for jurisdiction-specific obligations.
