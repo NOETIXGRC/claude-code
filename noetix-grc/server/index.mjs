@@ -6,6 +6,7 @@ import { realpathSync } from 'node:fs'
 import { createInterface } from 'node:readline'
 import { pathToFileURL } from 'node:url'
 import { DOMAINS } from './data/frameworks.mjs'
+import { MODULES } from './data/modules.mjs'
 import {
   CONTROL_STATUSES,
   GrcError,
@@ -25,7 +26,7 @@ const str = description => ({ type: 'string', description })
 const int = (description, minimum = 1, maximum = 5) => ({ type: 'integer', minimum, maximum, description })
 const enm = (values, description) => ({ type: 'string', enum: values, description })
 const obj = (properties, required = []) => ({ type: 'object', properties, required, additionalProperties: false })
-const FRAMEWORK = str('Framework key: nist-csf-2, iso-27001-2022, soc2, cis-v8, essential-eight')
+const FRAMEWORK = str('Framework key: nist-csf-2, iso-27001-2022, soc2, cis-v8, essential-eight, nis2, dora, pci-dss-4')
 
 const riskFields = {
   title: str('Short risk statement'),
@@ -111,34 +112,94 @@ const TOOLS = [
     run: (a, s) => s.gapAssessment(a.framework),
   },
   {
-    name: 'grc_vendor_add',
-    description: 'Add a third party; it is tiered automatically from criticality and data access.',
-    inputSchema: obj(
-      {
-        name: str('Vendor name'),
-        service: str('Service provided'),
-        criticality: int('Business criticality 1 (low) – 3 (high)', 1, 3),
-        data_access: enm(['none', 'internal', 'confidential', 'restricted'], 'Highest data classification accessed'),
-        certifications: { type: 'array', items: { type: 'string' }, description: 'e.g. SOC 2 Type II, ISO 27001' },
-        contract_renewal: str('Renewal date (YYYY-MM-DD)'),
-      },
-      ['name', 'criticality', 'data_access'],
-    ),
-    run: (a, s) => s.addVendor(a),
-  },
-  {
-    name: 'grc_vendor_list',
-    description: 'List vendors, optionally by tier.',
-    inputSchema: obj({ tier: int('Tier 1–3', 1, 3) }),
-    run: (a, s) => s.listVendors(a),
-  },
-  {
     name: 'grc_report',
     description: 'Generate a markdown executive/board posture report (risks, heatmap, coverage, vendors).',
     inputSchema: obj({ framework: FRAMEWORK }),
     run: (a, s) => s.report(a),
   },
+  {
+    name: 'grc_delete',
+    description: 'Delete a record (risk, asset, vendor, incident, policy, action, audit or finding). Refused while other records link to it.',
+    inputSchema: obj({ module: enm(['risks', ...Object.keys(MODULES)], 'Module the record belongs to'), id: str('Record id') }, ['module', 'id']),
+    run: (a, s) => s.deleteRecord(a.module, a.id),
+  },
+  {
+    name: 'grc_calendar',
+    description: 'Compliance calendar: overdue and upcoming due dates across risks, actions, findings, policy reviews, incident notifications, audits and vendor renewals.',
+    inputSchema: obj({ days: int('How many days ahead to include (default 90)', 1, 3650) }),
+    run: (a, s) => s.calendar(a),
+  },
+  {
+    name: 'grc_activity',
+    description: 'Recent changes to the register (who-did-what audit trail of creates, updates and deletes).',
+    inputSchema: obj({ limit: int('Number of entries (default 100)', 1, 500) }),
+    run: (a, s) => s.activity(a),
+  },
+  {
+    name: 'grc_export',
+    description: 'Export the whole register as JSON for backup or migration.',
+    inputSchema: obj({}),
+    run: (_, s) => s.exportRegister(),
+  },
+  ...moduleTools(),
 ]
+
+// add / update / list tools for every record module, generated from its field definitions.
+function fieldSchema(spec) {
+  const description = spec.hint ? `${spec.label} (${spec.hint})` : spec.label
+  switch (spec.type) {
+    case 'enum':
+      return enm(spec.values, description)
+    case 'int':
+      return int(description, spec.min, spec.max)
+    case 'bool':
+      return { type: 'boolean', description }
+    case 'list':
+    case 'controls':
+      return { type: 'array', items: { type: 'string' }, description }
+    case 'date':
+      return str(`${description}, YYYY-MM-DD`)
+    case 'ref':
+      return str(`${description}: id of an existing ${MODULES[spec.module].singular}`)
+    default:
+      return str(description)
+  }
+}
+
+function moduleTools() {
+  return Object.entries(MODULES).flatMap(([key, m]) => {
+    const props = Object.fromEntries(Object.entries(m.fields).map(([f, spec]) => [f, fieldSchema(spec)]))
+    const updateProps = { ...props, ...Object.fromEntries(Object.entries(m.updateOnly ?? {}).map(([f, spec]) => [f, fieldSchema(spec)])) }
+    const required = Object.entries(m.fields).filter(([, spec]) => spec.required).map(([f]) => f)
+    const filters = {
+      ...(m.statusField && { status: m.fields[m.statusField] && fieldSchema(m.fields[m.statusField]) }),
+      ...(m.fields.owner && { owner: str('Filter by owner') }),
+      ...(m.dueField && { overdue: { type: 'boolean', description: 'Only overdue records' } }),
+      open: { type: 'boolean', description: 'true = only open records, false = only finished ones' },
+      search: str('Text search across all fields'),
+    }
+    return [
+      {
+        name: `grc_${m.singular}_add`,
+        description: `Add a ${m.singular}. ${m.description}.`,
+        inputSchema: obj(props, required),
+        run: (a, s) => s.createRecord(key, a),
+      },
+      {
+        name: `grc_${m.singular}_update`,
+        description: `Update a ${m.singular}. Send only the fields to change; an empty string clears an optional field.`,
+        inputSchema: obj({ id: str(`${m.singular} id`), ...updateProps }, ['id']),
+        run: ({ id, ...changes }, s) => s.updateRecord(key, id, changes),
+      },
+      {
+        name: `grc_${m.singular}_list`,
+        description: `List ${m.label.toLowerCase()}, with overdue flags.`,
+        inputSchema: obj(filters),
+        run: (a, s) => s.listRecords(key, a),
+      },
+    ]
+  })
+}
 
 export function createHandler(store = new GrcStore()) {
   const tools = new Map(TOOLS.map(t => [t.name, t]))

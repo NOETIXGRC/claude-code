@@ -1,7 +1,7 @@
 {
   "name": "noetix-grc",
-  "version": "0.1.0",
-  "description": "Noetix GRC for Claude Code: risk register, control frameworks (NIST CSF 2.0, ISO 27001:2022, SOC 2, CIS v8, Essential Eight), gap assessments, vendor risk, policies and board reporting.",
+  "version": "0.2.0",
+  "description": "Noetix GRC for Claude Code: risk register, eight control frameworks (NIST CSF 2.0, ISO 27001:2022, SOC 2, CIS v8, Essential Eight, NIS2, DORA, PCI DSS v4.0), assets, vendors, incidents, policies, audits and findings, remediation actions, compliance calendar and board reporting.",
   "author": { "name": "Noetix GRC" },
-  "keywords": ["grc", "security", "compliance", "risk", "vciso", "iso27001", "soc2", "nist-csf"]
+  "keywords": ["grc", "security", "compliance", "risk", "vciso", "iso27001", "soc2", "nist-csf", "nis2", "dora", "pci-dss", "incident-response"]
 }

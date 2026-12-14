@@ -12,4 +12,4 @@ For each control in scope:
 4. Conclude `implemented`, `partial` or `not_started`, citing exact file paths or documents as evidence. When evidence is missing, the control is not implemented, whatever anyone claims.
 5. Record the result with `grc_control_set_status` and put the test performed in `notes`.
 
-Finish with a findings table: control, result, evidence, deficiency, and recommendation.
+Finish with a findings table: control, result, evidence, deficiency, and recommendation. When the work is part of an audit recorded with `grc_audit_add`, record each deficiency with `grc_finding_add` (`audit_id`, `control` as `framework:id`, severity and recommendation). Do not create remediation actions yourself, because that is management's job.

@@ -40,7 +40,7 @@ describe('web UI server', () => {
     assert.equal(patched.score, 20)
     const summary = await (await fetch(`${base}/api/summary`)).json()
     assert.equal(summary.risks.by_rating.critical, 1)
-    assert.equal(summary.frameworks.length, 5)
+    assert.equal(summary.frameworks.length, 8)
   })
 
   test('controls round trip', async () => {
@@ -61,5 +61,37 @@ describe('web UI server', () => {
     const rebind = await new Promise(resolve => request(`${base}/api/risks`, { headers: { Host: 'attacker.example' } }, resolve).end())
     assert.equal(rebind.statusCode, 421)
     assert.equal((await fetch(`${base}/api/nope`)).status, 404)
+  })
+
+  test('generic records: create, update, list, delete', async () => {
+    const asset = await (await json('/api/records/assets', 'POST', { name: 'CRM', classification: 'confidential' })).json()
+    assert.match(asset.id, /^A-/)
+    const updated = await (await json(`/api/records/assets/${asset.id}`, 'PATCH', { criticality: 3 })).json()
+    assert.equal(updated.criticality, 3)
+    const list = await (await fetch(`${base}/api/records/assets`)).json()
+    assert.equal(list.length, 1)
+    const del = await fetch(`${base}/api/records/assets/${asset.id}`, { method: 'DELETE' })
+    assert.equal(del.status, 200)
+    assert.equal((await (await fetch(`${base}/api/records/assets`)).json()).length, 0)
+  })
+
+  test('modules metadata, calendar, activity and export', async () => {
+    const modules = await (await fetch(`${base}/api/modules`)).json()
+    assert.ok(modules.incidents.fields.severity)
+    await json('/api/records/actions', 'POST', { title: 'Patch VPN', due_date: '2000-01-01' })
+    const cal = await (await fetch(`${base}/api/calendar?days=30`)).json()
+    assert.ok(cal.some(x => x.title === 'Patch VPN' && x.overdue))
+    const activity = await (await fetch(`${base}/api/activity`)).json()
+    assert.equal(activity[0].title, 'Patch VPN')
+    const backup = await (await fetch(`${base}/api/export`)).json()
+    assert.equal(backup.version, 1)
+  })
+
+  test('import replaces the register and accepts large backups', async () => {
+    const backup = await (await fetch(`${base}/api/export`)).json()
+    backup.assets = Array.from({ length: 800 }, (_, i) => ({ id: `A-${i}`, name: `Asset ${i}`, description: 'x'.repeat(100), created_at: '2026-01-01' }))
+    const res = await json('/api/import', 'POST', backup)
+    assert.equal(res.status, 200)
+    assert.equal((await (await fetch(`${base}/api/records/assets`)).json()).length, 800)
   })
 })

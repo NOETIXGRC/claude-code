@@ -2,11 +2,16 @@ import { randomUUID } from 'node:crypto'
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { DOMAINS, FRAMEWORKS } from '../data/frameworks.mjs'
+import { MODULES } from '../data/modules.mjs'
 
 export const CONTROL_STATUSES = ['not_started', 'partial', 'implemented', 'not_applicable']
 export const RISK_STATUSES = ['open', 'in_treatment', 'accepted', 'closed']
 export const TREATMENTS = ['mitigate', 'accept', 'transfer', 'avoid']
 const STATUS_WEIGHT = { not_started: 0, partial: 0.5, implemented: 1 }
+const MAX_STRING = 300
+const MAX_TEXT = 5000
+const MAX_LIST = 50
+const MAX_ACTIVITY = 500
 
 export class GrcError extends Error {}
 
@@ -99,9 +104,124 @@ export function vendorTier(criticality, dataAccess) {
   return { tier: 3, review: 'onboarding check only' }
 }
 
+// ---------- Dates ----------
+
+export const today = () => new Date().toISOString().slice(0, 10)
+
+function addDays(date, days) {
+  const d = new Date(`${date}T00:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + days)
+  return d.toISOString().slice(0, 10)
+}
+
+function isDate(value) {
+  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`))
+}
+
+// ---------- Record modules ----------
+
+export function getModule(key) {
+  const m = MODULES[key]
+  if (!m) fail(`Unknown module "${key}". Use one of: ${Object.keys(MODULES).join(', ')}`)
+  return m
+}
+
+// "iso-27001-2022:8.5" -> canonical "iso-27001-2022:8.5", rejecting unknown frameworks or controls.
+export function parseControlRef(ref) {
+  const i = String(ref).indexOf(':')
+  if (i < 1) fail(`Control reference "${ref}" must look like framework:control, e.g. iso-27001-2022:8.5`)
+  const fw = ref.slice(0, i).trim()
+  return `${fw}:${findControl(fw, ref.slice(i + 1)).id}`
+}
+
+function coerceField(key, spec, value, data) {
+  if (value === undefined || value === null || value === '') return undefined
+  const asString = max => {
+    if (typeof value !== 'string') fail(`${key} must be text`)
+    if (value.length > max) fail(`${key} must be at most ${max} characters`)
+    return value.trim() || undefined
+  }
+  const asList = () => {
+    const items = typeof value === 'string' ? value.split(',') : value
+    if (!Array.isArray(items) || items.some(v => typeof v !== 'string' || v.length > MAX_STRING)) fail(`${key} must be a list of short text values`)
+    if (items.length > MAX_LIST) fail(`${key} can hold at most ${MAX_LIST} items`)
+    return items.map(v => v.trim()).filter(Boolean)
+  }
+  switch (spec.type) {
+    case 'string':
+      return asString(MAX_STRING)
+    case 'text':
+      return asString(MAX_TEXT)
+    case 'enum':
+      if (!spec.values.includes(value)) fail(`${key} must be one of: ${spec.values.join(', ')}`)
+      return value
+    case 'int':
+      return intInRange(value, key, spec.min, spec.max)
+    case 'bool':
+      if (typeof value !== 'boolean') fail(`${key} must be true or false`)
+      return value
+    case 'date':
+      if (!isDate(value)) fail(`${key} must be a date in YYYY-MM-DD format`)
+      return value
+    case 'list':
+      return asList()
+    case 'controls':
+      return asList().map(parseControlRef)
+    case 'ref': {
+      const id = asString(MAX_STRING)
+      if (id && !data[spec.module].some(r => r.id === id)) fail(`${key}: no ${MODULES[spec.module].singular} with id ${id}`)
+      return id
+    }
+    default:
+      fail(`Unsupported field type ${spec.type}`)
+  }
+}
+
+function fieldDefault(spec) {
+  return spec.default === 'today' ? today() : spec.default
+}
+
+// Module-specific rules that run after validation.
+const DERIVE = {
+  vendors: rec => Object.assign(rec, vendorTier(rec.criticality, rec.data_access)),
+  incidents: (rec, prev, input) => {
+    rec.timeline = [...(prev?.timeline ?? [])]
+    const at = new Date().toISOString()
+    if (!prev) rec.timeline.push({ at, note: `Incident recorded (${rec.status})` })
+    else if (prev.status !== rec.status) rec.timeline.push({ at, note: `Status changed: ${prev.status} → ${rec.status}` })
+    const note = coerceField('note', MODULES.incidents.updateOnly.note, input.note)
+    if (note) rec.timeline.push({ at, note })
+  },
+  policies: rec => {
+    if (rec.approved_on && !rec.review_due) rec.review_due = addDays(rec.approved_on, 365)
+  },
+}
+
+function isDone(m, rec) {
+  return Boolean(m.statusField && m.doneStatuses?.includes(rec[m.statusField]))
+}
+
+// The record's due date, if it still matters (not finished, and in a status where the date applies).
+function activeDue(m, rec) {
+  if (!m.dueField || !rec[m.dueField] || isDone(m, rec)) return null
+  if (m.dueStatuses && !m.dueStatuses.includes(rec[m.statusField])) return null
+  return rec[m.dueField]
+}
+
+function logActivity(data, action, module, id, title) {
+  data.activity.unshift({ at: new Date().toISOString(), action, module, id, title })
+  if (data.activity.length > MAX_ACTIVITY) data.activity.length = MAX_ACTIVITY
+}
+
 // ---------- Store ----------
 
-const emptyRegister = () => ({ version: 1, risks: [], controls: {}, vendors: [] })
+const emptyRegister = () => ({
+  version: 1,
+  risks: [],
+  controls: {},
+  ...Object.fromEntries(Object.keys(MODULES).map(k => [k, []])),
+  activity: [],
+})
 
 export class GrcStore {
   constructor(dir = process.env.NOETIX_GRC_DIR || join(process.cwd(), '.noetix-grc')) {
@@ -157,6 +277,7 @@ export class GrcStore {
     Object.assign(risk, scoreRisk(risk.likelihood, risk.impact))
     return this.update(d => {
       d.risks.push(risk)
+      logActivity(d, 'created', 'risks', risk.id, risk.title)
       return risk
     })
   }
@@ -173,6 +294,7 @@ export class GrcStore {
       applyResidual(risk, changes)
       Object.assign(risk, scoreRisk(risk.likelihood, risk.impact))
       risk.updated_at = new Date().toISOString()
+      logActivity(d, 'updated', 'risks', risk.id, risk.title)
       return risk
     })
   }
@@ -202,6 +324,7 @@ export class GrcStore {
         updated_at: new Date().toISOString(),
       }
       d.controls[framework][ctl.id] = entry
+      logActivity(d, 'updated', 'controls', `${framework}:${ctl.id}`, `${ctl.title} → ${status.replace(/_/g, ' ')}`)
       return { framework, id: ctl.id, title: ctl.title, ...entry }
     })
   }
@@ -244,31 +367,159 @@ export class GrcStore {
     return { framework, name: fw.name, coverage, counts, domains, gaps }
   }
 
-  // ----- Vendors -----
+  // ----- Generic records (assets, vendors, incidents, policies, actions, audits, findings) -----
 
-  addVendor(input) {
-    if (!input?.name?.trim()) fail('name is required')
-    const vendor = {
-      id: `V-${randomUUID().slice(0, 8)}`,
-      name: input.name.trim(),
-      service: input.service ?? '',
-      criticality: input.criticality,
-      data_access: input.data_access,
-      certifications: input.certifications ?? [],
-      contract_renewal: input.contract_renewal ?? null,
-      ...vendorTier(input.criticality, input.data_access),
-      created_at: new Date().toISOString(),
-    }
+  createRecord(module, input = {}) {
+    const m = getModule(module)
     return this.update(d => {
-      d.vendors.push(vendor)
-      return vendor
+      const rec = buildRecord(m, module, input, null, d)
+      d[module].push(rec)
+      logActivity(d, 'created', module, rec.id, recordTitle(rec))
+      return rec
     })
   }
 
+  updateRecord(module, id, changes = {}) {
+    const m = getModule(module)
+    return this.update(d => {
+      const i = d[module].findIndex(r => r.id === id)
+      if (i < 0) fail(`No ${m.singular} with id ${id}`)
+      const rec = buildRecord(m, module, changes, d[module][i], d)
+      d[module][i] = rec
+      logActivity(d, 'updated', module, rec.id, recordTitle(rec))
+      return rec
+    })
+  }
+
+  getRecord(module, id) {
+    const m = getModule(module)
+    const rec = this.load()[module].find(r => r.id === id)
+    if (!rec) fail(`No ${m.singular} with id ${id}`)
+    return decorate(m, rec)
+  }
+
+  listRecords(module, filters = {}) {
+    const m = getModule(module)
+    const q = filters.search?.toLowerCase()
+    const records = this.load()[module]
+    return records
+      .map(r => decorate(m, r))
+      .filter(
+        r =>
+          (!filters.status || r[m.statusField] === filters.status) &&
+          (!filters.owner || r.owner === filters.owner) &&
+          (!filters.overdue || r.overdue) &&
+          (filters.open === undefined || filters.open === !isDone(m, r)) &&
+          (!q || JSON.stringify(r).toLowerCase().includes(q)),
+      )
+      .sort((a, b) => String(a[m.dueField] ?? '9999').localeCompare(String(b[m.dueField] ?? '9999')) || String(a.created_at).localeCompare(String(b.created_at)))
+  }
+
+  // Deletes any record, including risks. Refuses while other records still link to it.
+  deleteRecord(module, id) {
+    if (module !== 'risks') getModule(module)
+    return this.update(d => {
+      const list = d[module]
+      const i = list.findIndex(r => r.id === id)
+      if (i < 0) fail(`No record with id ${id} in ${module}`)
+      for (const [key, other] of Object.entries(MODULES)) {
+        for (const [field, spec] of Object.entries(other.fields)) {
+          const linked = spec.type === 'ref' && spec.module === module && d[key].filter(r => r[field] === id)
+          if (linked?.length) fail(`${id} is still linked from ${linked.length} ${other.label.toLowerCase()} (${linked.map(r => r.id).join(', ')}). Remove those links first.`)
+        }
+      }
+      const [removed] = list.splice(i, 1)
+      logActivity(d, 'deleted', module, id, recordTitle(removed))
+      return { deleted: id }
+    })
+  }
+
+  // ----- Vendors (kept for the original tools and tests) -----
+
+  addVendor(input) {
+    return this.createRecord('vendors', input)
+  }
+
   listVendors({ tier } = {}) {
-    return this.load()
-      .vendors.filter(v => !tier || v.tier === tier)
+    return this.listRecords('vendors')
+      .filter(v => !tier || v.tier === tier)
       .sort((a, b) => a.tier - b.tier)
+  }
+
+  // ----- Calendar, activity, summary -----
+
+  calendar({ days = 90 } = {}) {
+    const now = today()
+    const horizon = addDays(now, intInRange(days, 'days', 1, 3650))
+    const data = this.load()
+    const items = []
+    const push = (date, module, rec, label) =>
+      items.push({ date, module, id: rec.id, title: recordTitle(rec), owner: rec.owner ?? '', label, overdue: date < now })
+
+    for (const r of data.risks) {
+      if (r.due_date && !['closed', 'accepted'].includes(r.status)) push(r.due_date, 'risks', r, 'Risk treatment due')
+    }
+    for (const [key, m] of Object.entries(MODULES)) {
+      for (const rec of data[key]) {
+        const due = activeDue(m, rec)
+        if (due) push(due, key, rec, m.dueLabel)
+      }
+    }
+    return items.filter(x => x.date <= horizon).sort((a, b) => a.date.localeCompare(b.date))
+  }
+
+  activity({ limit = 100 } = {}) {
+    return this.load().activity.slice(0, intInRange(limit, 'limit', 1, MAX_ACTIVITY))
+  }
+
+  summary() {
+    const open = this.listRisks().filter(r => r.status !== 'closed')
+    const openOf = key => this.listRecords(key, { open: true })
+    return {
+      risks: {
+        open: open.length,
+        by_rating: Object.fromEntries(['critical', 'high', 'medium', 'low'].map(k => [k, open.filter(r => r.rating === k).length])),
+        top: open.slice(0, 5),
+      },
+      heatmap: this.heatmap(),
+      frameworks: listFrameworks().map(fw => {
+        const gap = this.gapAssessment(fw.key)
+        return { ...fw, coverage: gap.coverage, counts: gap.counts }
+      }),
+      vendors: this.listVendors(),
+      incidents: { open: openOf('incidents').length, critical: openOf('incidents').filter(r => ['high', 'critical'].includes(r.severity)).length },
+      actions: { open: openOf('actions').length, overdue: openOf('actions').filter(r => r.overdue).length },
+      policies: { total: this.listRecords('policies').length, review_overdue: openOf('policies').filter(r => r.overdue).length },
+      findings: { open: openOf('findings').length },
+      assets: { total: this.listRecords('assets').length, sensitive: this.listRecords('assets').filter(a => ['confidential', 'restricted'].includes(a.classification)).length },
+      upcoming: this.calendar({ days: 30 }).slice(0, 8),
+    }
+  }
+
+  // ----- Backup and restore -----
+
+  exportRegister() {
+    return { exported_at: new Date().toISOString(), ...this.load() }
+  }
+
+  importRegister(input) {
+    if (!input || typeof input !== 'object' || Array.isArray(input)) fail('Backup must be a JSON object')
+    if (input.version !== 1) fail('Unsupported backup version (expected 1)')
+    const next = emptyRegister()
+    for (const key of ['risks', ...Object.keys(MODULES), 'activity']) {
+      const list = input[key] ?? []
+      if (!Array.isArray(list) || list.some(r => !r || typeof r !== 'object' || (key !== 'activity' && typeof r.id !== 'string'))) {
+        fail(`Backup field "${key}" must be a list of records with ids`)
+      }
+      next[key] = list
+    }
+    if (input.controls && (typeof input.controls !== 'object' || Array.isArray(input.controls))) fail('Backup field "controls" must be an object')
+    for (const fw of Object.keys(input.controls ?? {})) getFramework(fw)
+    next.controls = input.controls ?? {}
+    const counts = ['risks', ...Object.keys(MODULES)].map(k => `${next[k].length} ${k}`).join(', ')
+    logActivity(next, 'imported', 'register', '-', counts)
+    this.save(next)
+    return { imported: counts }
   }
 
   // ----- Reporting -----
@@ -331,8 +582,59 @@ export class GrcStore {
         ? `Vendors: **${vendors.length}** — tier 1: ${vendors.filter(v => v.tier === 1).length}, tier 2: ${vendors.filter(v => v.tier === 2).length}, tier 3: ${vendors.filter(v => v.tier === 3).length}`
         : 'No vendors recorded.',
     )
+
+    const bySeverity = list => ['critical', 'high', 'medium', 'low'].map(s => `${s} ${list.filter(r => (r.severity ?? r.priority) === s).length}`).join(', ')
+    const incidents = this.listRecords('incidents', { open: true })
+    if (this.listRecords('incidents').length) {
+      lines.push('', '## Incidents', '', `Open incidents: **${incidents.length}** — ${bySeverity(incidents)}`)
+      const notify = incidents.filter(r => r.notifiable)
+      if (notify.length) lines.push('', `Notifiable incidents open: ${notify.map(r => `${esc(r.title)} (due ${r.notify_by ?? 'date not set'})`).join('; ')}`)
+    }
+    const actions = this.listRecords('actions', { open: true })
+    if (this.listRecords('actions').length) {
+      lines.push('', '## Remediation actions', '', `Open: **${actions.length}**, overdue: **${actions.filter(r => r.overdue).length}** — ${bySeverity(actions)}`)
+    }
+    const policies = this.listRecords('policies')
+    if (policies.length) {
+      lines.push('', '## Policies', '', `Approved: ${policies.filter(p => p.status === 'approved').length} of ${policies.length}; review overdue: ${policies.filter(p => p.overdue).length}`)
+    }
+    const findings = this.listRecords('findings', { open: true })
+    if (this.listRecords('findings').length) {
+      lines.push('', '## Audit findings', '', `Open findings: **${findings.length}** — ${bySeverity(findings)}`)
+    }
     return lines.join('\n')
   }
+}
+
+function buildRecord(m, module, input, prev, data) {
+  const now = new Date().toISOString()
+  const rec = prev ? { ...prev } : { id: `${m.prefix}-${randomUUID().slice(0, 8)}`, created_at: now }
+  for (const [key, spec] of Object.entries(m.fields)) {
+    if (!Object.hasOwn(input, key)) {
+      if (!prev && spec.default !== undefined) rec[key] = fieldDefault(spec)
+      continue
+    }
+    const value = coerceField(key, spec, input[key], data)
+    if (value === undefined) {
+      if (!prev && spec.default !== undefined) rec[key] = fieldDefault(spec)
+      else delete rec[key]
+    } else rec[key] = value
+  }
+  for (const [key, spec] of Object.entries(m.fields)) {
+    if (spec.required && rec[key] === undefined) fail(`${key} is required`)
+  }
+  DERIVE[module]?.(rec, prev, input)
+  rec.updated_at = now
+  return rec
+}
+
+function decorate(m, rec) {
+  const due = activeDue(m, rec)
+  return { ...rec, overdue: Boolean(due && due < today()) }
+}
+
+function recordTitle(rec) {
+  return rec.title ?? rec.name ?? rec.id
 }
 
 function validateRiskEnums(risk) {
