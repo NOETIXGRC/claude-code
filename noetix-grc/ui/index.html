@@ -1183,7 +1183,7 @@ async function viewImports() {
   const queued = list.filter(x => x.status === 'queued').length
   return [
     pageHeader('Imports', 'Bring existing policies, standards and control catalogues into Noetix GRC'),
-    queued ? el('div', { class: 'notice' }, el('span', {}, `${queued} file(s) are waiting for the AI worker. In Claude Code, run `, el('code', {}, '/grc-import'), ' to process them.')) : null,
+    queued ? el('div', { class: 'notice' }, el('span', {}, `${queued === 1 ? '1 file is' : `${queued} files are`} waiting for the AI worker. In Claude Code, run `, el('code', {}, '/grc-import'), ' to process them.')) : null,
     el('div', { style: { marginBottom: '16px' } }, drop),
     el('div', { class: 'card table-wrap' }, el('h2', {}, 'Imported files'),
       list.length

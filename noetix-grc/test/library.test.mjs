@@ -75,6 +75,8 @@ describe('policy library', () => {
     assert.equal(file_name, 'Remote-Work-Policy-v0.1.docx')
     const back = docxToMarkdown(buffer)
     assert.match(back.markdown, /^# Remote Work Policy\n\n\*Version 0\.1 · Owner: CISO · Status: draft\*\n\n## Scope\n\nAll staff\.$/)
+    const titled = store.createRecord('policies', { title: 'X', body: '# Own Title\n\nText.' })
+    assert.match(docxToMarkdown(store.policyDocx(titled.id).buffer).markdown, /^# Own Title\n\n\*Version 0\.1 · Owner: unassigned · Status: draft\*\n\nText\.$/)
   })
 })
 

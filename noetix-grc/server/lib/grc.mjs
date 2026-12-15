@@ -612,7 +612,9 @@ export class GrcStore {
     const hasTitle = first?.type === 'heading' && first.level === 1
     const meta = [`Version ${p.version}`, `Owner: ${p.owner}`, `Status: ${p.status.replace('_', ' ')}`, p.approved_on && `Approved ${p.approved_on}`, p.review_due && `Next review ${p.review_due}`].filter(Boolean).join(' · ')
     const esc = s => s.replace(/[\\`*_[\]|#]/g, '\\$&')
-    const md = [hasTitle ? null : `# ${esc(p.title)}`, `*${esc(meta)}*`, body].filter(Boolean).join('\n\n')
+    // The document control line goes straight under the title, whether the body has its own title or not.
+    const [titleLine, rest] = hasTitle ? [body.split('\n')[0], body.split('\n').slice(1).join('\n').trim()] : [`# ${esc(p.title)}`, body]
+    const md = [titleLine, `*${esc(meta)}*`, rest].filter(Boolean).join('\n\n')
     const safeName = p.title.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').slice(0, 80) || p.id
     return { file_name: `${safeName}-v${p.version.replace(/[^\w.-]/g, '')}.docx`, buffer: markdownToDocx(md, { title: p.title }) }
   }
@@ -892,16 +894,18 @@ function importMeta({ content, ...meta }) {
   return meta
 }
 
+const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
+
 function importSummary(parsed) {
   if (parsed.kind === 'docx') {
     const s = parsed.stats
-    const parts = [`${wordCount(parsed.markdown)} words`, `${s.headings} headings`, `${s.tables} tables`]
-    if (s.images) parts.push(`${s.images} images not imported`)
+    const parts = [count(wordCount(parsed.markdown), 'word'), count(s.headings, 'heading'), count(s.tables, 'table')]
+    if (s.images) parts.push(`${count(s.images, 'image')} not imported`)
     if (s.truncated) parts.push('truncated')
     return parts.join(', ')
   }
   const rows = parsed.sheets.reduce((n, s) => n + s.rows.length, 0)
-  return `${parsed.sheets.length} sheet${parsed.sheets.length === 1 ? '' : 's'}, ${rows} rows${parsed.sheets.some(s => s.truncated) ? ' (truncated)' : ''}`
+  return `${count(parsed.sheets.length, 'sheet')}, ${count(rows, 'row')}${parsed.sheets.some(s => s.truncated) ? ' (truncated)' : ''}`
 }
 
 function pickSheet(sheets, sheet) {
